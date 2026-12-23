@@ -1,0 +1,111 @@
+"""Approximate isometric illustration; not Minecraft rendering. Requires Pillow."""
+import argparse,json,math,pathlib
+from PIL import Image,ImageDraw
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument("model",type=pathlib.Path);p.add_argument("output",type=pathlib.Path)
+a=p.parse_args();m=json.loads(a.model.read_text(encoding="utf-8"))
+V={tuple(r[:3]):r[3] for r in m["blocks"]}
+old_wood={tuple(p) for p in m.get("wood",[])}
+if not old_wood:raise ValueError("Supply explicit wood coordinates for the bare-skeleton panel.")
+lo=tuple(min(p[i] for p in V) for i in range(3));hi=tuple(max(p[i] for p in V) for i in range(3))
+w,h,l=(hi[i]-lo[i]+1 for i in range(3))
+P=a.output.parent;P.mkdir(parents=True,exist_ok=True)
+name=a.output.stem
+ASSET_LABEL="TREE / "+str(m.get("scale","?"))+" blocks/m"
+def add(a,b):return tuple(x+y for x,y in zip(a,b))
+colors={'spruce_wood': [103, 76, 50], 'dark_oak_wood': [78, 57, 35], 'spruce_fence': [117, 83, 51], 'spruce_stairs': [111, 79, 48], 'oak_leaves': [76, 111, 44], 'dark_oak_leaves': [50, 82, 34], 'spruce_leaves': [56, 91, 64], 'azalea_leaves': [100, 131, 42], 'short_grass': [108, 145, 59], 'fern': [80, 125, 44], 'oak_sapling': [101, 150, 49], 'azure_bluet': [233, 238, 195], 'white_candle': [217, 221, 202], 'green_candle': [55, 105, 35], 'lime_candle': [123, 162, 45], 'mud_brick_wall': [115, 91, 71], 'mud_brick_stairs': [115, 91, 71], 'mud_brick_slab': [115, 91, 71], 'packed_mud': [134, 102, 76], 'stripped_spruce_wood': [122, 94, 61], 'stripped_dark_oak_wood': [100, 77, 48], 'dark_oak_fence': [87, 63, 42], 'spruce_slab': [111, 79, 48], 'dark_oak_button': [79, 55, 33], 'andesite_wall': [116, 119, 112], 'sponge': [207, 176, 47], 'yellow_wool': [238, 193, 35], 'yellow_terracotta': [185, 131, 31], 'spruce_trapdoor': [113, 81, 48], 'horn_coral': [237, 200, 48], 'horn_coral_fan': [222, 188, 40], 'yellow_stained_glass': [223, 198, 77], 'yellow_stained_glass_pane': [233, 195, 56], 'orange_stained_glass_pane': [221, 149, 43], 'yellow_carpet': [237, 195, 38], 'dandelion': [227, 190, 40], 'yellow_candle': [238, 194, 36], 'orange_candle': [217, 132, 35], 'short_dry_grass': [191, 151, 67], 'birch_fence': [179, 164, 113], 'birch_slab': [188, 171, 119], 'birch_stairs': [188, 171, 119], 'sandstone_wall': [182, 168, 124], 'sandstone_stairs': [182, 168, 124], 'sandstone': [188, 176, 137], 'stripped_birch_wood': [186, 169, 121], 'stripped_oak_wood': [160, 132, 80], 'brown_candle': [118, 82, 48]}
+colors.update({k:tuple(v) for k,v in m.get("colors",{}).items()})
+def color(s):
+    return colors.get(s.split(":")[1].split("[")[0],(135,135,135))
+missing=sorted({s.split(":")[1].split("[")[0] for s in V.values()}-colors.keys())
+if missing:print("Approximate neutral preview colors (supply RGB):",", ".join(missing))
+def tint(c,a):return tuple(int(max(0,min(255,v*a))) for v in c)
+def render(angle,bare=False):
+ visible={p:s for p,s in V.items() if not bare or p in old_wood or 'button[' in s}
+ im=Image.new('RGB',(600,560),(230,232,224));d=ImageDraw.Draw(im)
+ ca,sa=math.cos(angle),math.sin(angle)
+ sz=min(19,300/max(h,1),420/max(w+l,1))
+ def rot(x,z):return (ca*x-sa*z,sa*x+ca*z)
+ def proj(x,y,z):
+  a,b=rot(x,z);return (300+sz*a,440-sz*(.88*y+.52*b))
+ # ground diamond
+ ground=[proj(x,-.01,z) for x,z in [(lo[0]-1,lo[2]-1),(hi[0]+1,lo[2]-1),(hi[0]+1,hi[2]+1),(lo[0]-1,hi[2]+1)]]
+ d.polygon(ground,fill=(198,204,191))
+ faces=[]
+ for p,s in visible.items():
+  x,y,z=p;c=color(s); n=s.split(':')[1].split('[')[0]
+  # full cubes for leaves/wood, exact-ish narrower fence posts and horizontal rails for branch rendering
+  boxes=[(x-.5,y,z-.5,x+.5,y+1,z+.5)]
+  if n.endswith('_fence'):
+   boxes=[(x-.125,y,z-.125,x+.125,y+1,z+.125)]
+   for key,dx,dz in [('east',1,0),('west',-1,0),('north',0,-1),('south',0,1)]:
+    if key+'=true' in s:
+     for by in (.38,.75):
+      boxes.append((x+min(0,dx)*.5-.06,y+by,z+min(0,dz)*.5-.06,x+max(0,dx)*.5+.06,y+by+.13,z+max(0,dz)*.5+.06))
+  if n in ('short_grass','fern','oak_sapling','azure_bluet','short_dry_grass','tall_dry_grass','dandelion','dead_bush'):
+   boxes=[(x-.035,y,z-.035,x+.035,y+.80,z+.035)]
+   for xx,zz,dy in [(-.23,0,.29),(.23,0,.47),(0,-.23,.35),(0,.23,.57),(-.12,.13,.69),(.18,-.12,.65)]:
+    boxes.append((x+xx-.09,y+dy,z+zz-.075,x+xx+.09,y+dy+.08,z+zz+.075))
+  if n in ('horn_coral','horn_coral_fan'):
+   height=.75 if n=='horn_coral' else .48
+   boxes=[(x-.035,y,z-.035,x+.035,y+height,z+.035)]
+   for xx,zz,dy in [(-.28,0,.18),(.28,0,.21),(0,-.26,.23),(0,.26,.27),(-.19,.19,.39),(.19,-.19,.36),(.18,.16,.46),(-.18,-.18,.41)]:
+    yy=y+dy*height/.75
+    boxes.append((x+xx-.07,yy,z+zz-.075,x+xx+.07,yy+.12,z+zz+.075))
+   # show realistic fan spread qualitatively, not literal game texture
+  if n.endswith('_stained_glass_pane'):
+   boxes=[(x-.055,y,z-.055,x+.055,y+1,z+.055)]
+   for key,dx,dz in [('east',1,0),('west',-1,0),('north',0,-1),('south',0,1)]:
+    if key+'=true' in s:
+     boxes.append((x+min(0,dx)*.5-.05*(dz!=0),y,z+min(0,dz)*.5-.05*(dx!=0),x+max(0,dx)*.5+.05*(dz!=0),y+1,z+max(0,dz)*.5+.05*(dx!=0)))
+  if n.endswith('_carpet'):boxes=[(x-.5,y,z-.5,x+.5,y+.0625,z+.5)]
+  if n.endswith('_candle'):
+   boxes=[(x-.0625,y,z-.0625,x+.0625,y+.40,z+.0625)]
+  if n.endswith('_trapdoor'):
+   dx='facing=east' in s or 'facing=west' in s
+   side=1 if ('facing=east' in s or 'facing=south' in s) else -1
+   if 'open=true' in s:
+    bx=x+side*.41 if dx else x;bz=z+side*.41 if not dx else z
+    boxes=[(bx-(.09 if dx else .5),y,bz-(.5 if dx else .09),bx+(.09 if dx else .5),y+1,bz+(.5 if dx else .09))]
+   else:boxes=[(x-.5,y,z-.5,x+.5,y+.1875,z+.5)]
+  if n.endswith('_slab'):
+   y0=y+.5 if 'type=top' in s else y;boxes=[(x-.5,y0,z-.5,x+.5,y0+.5,z+.5)]
+  if n.endswith('_wall'):
+   boxes=[(x-.25,y,z-.25,x+.25,y+1,z+.25)] if 'up=true' in s else []
+   for key,dx,dz in [('east',1,0),('west',-1,0),('north',0,-1),('south',0,1)]:
+    hv=1 if key+'=tall' in s else .875 if key+'=low' in s else 0
+    if hv:boxes.append((x+min(0,dx)*.5-.1875*(dz!=0),y,z+min(0,dz)*.5-.1875*(dx!=0),x+max(0,dx)*.5+.1875*(dz!=0),y+hv,z+max(0,dz)*.5+.1875*(dx!=0)))
+  if n.endswith('_stairs'):
+   top='half=top' in s;y0=y+.5 if top else y;y1=y if top else y+.5
+   boxes=[(x-.5,y0,z-.5,x+.5,y0+.5,z+.5)]
+   dx=-1 if 'facing=west' in s else 1 if 'facing=east' in s else 0
+   dz=-1 if 'facing=north' in s else 1 if 'facing=south' in s else 0
+   boxes.append((x-.5 if dx!=1 else x,y1,z-.5 if dz!=1 else z,x+.5 if dx!=-1 else x,y1+.5,z+.5 if dz!=-1 else z))
+  if n.endswith('_button'):
+   dx=1 if 'facing=east' in s else 0;dz=-1 if 'facing=north' in s else 0
+   bx=x-.46*dx;bz=z-.46*dz
+   boxes=[(bx-(.04 if dx else .15),y+.35,bz-(.04 if dz else .15),bx+(.04 if dx else .15),y+.65,bz+(.04 if dz else .15))]
+
+  for x0,y0,z0,x1,y1,z1 in boxes:
+   # face normal, quad vertices. draw only top and two camera-facing sides.
+   fs=[((0,1,0),((x0,y1,z0),(x1,y1,z0),(x1,y1,z1),(x0,y1,z1)),1.10),
+       ((0,0,-1),((x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0)),.87),
+       ((0,0,1),((x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)),.87),
+       ((-1,0,0),((x0,y0,z0),(x0,y0,z1),(x0,y1,z1),(x0,y1,z0)),.72),
+       ((1,0,0),((x1,y0,z0),(x1,y0,z1),(x1,y1,z1),(x1,y1,z0)),.72)]
+   for (dx,dy,dz),v,sh in fs:
+    # camera is toward +y and -b; put closer faces last
+    if dy==0 and sa*dx+ca*dz>=0: continue
+    center=tuple(sum(k[i] for k in v)/4 for i in range(3))
+    _,b=rot(center[0],center[2])
+    depth=center[1]*.52-b*.88
+    # draw surfaces only; full adjacent voxels obscure internal faces
+    if n in ('oak_leaves','dark_oak_leaves','spruce_leaves','azalea_leaves','spruce_wood','dark_oak_wood') and add(p,(dx,dy,dz)) in visible and any(t in visible[add(p,(dx,dy,dz))] for t in ('_leaves[','_wood[')):continue
+    faces.append((depth,[proj(*t) for t in v],tint(c,sh)))
+ for _,poly,c in sorted(faces,key=lambda f:f[0]):d.polygon(poly,fill=c,outline=tint(c,.89),width=1)
+ return im
+ims=[render(math.radians(38)),render(math.radians(128)),render(math.radians(38),bare=True)]
+out=Image.new('RGB',(1800,600),(230,232,224));out.paste(ims[0],(0,30));out.paste(ims[1],(600,30));out.paste(ims[2],(1200,30))
+d=ImageDraw.Draw(out);d.text((25,10),ASSET_LABEL+' | VOXEL PREVIEW - NOT IN-GAME',fill=(40,55,35))
+d.text((25,570),f'W {w} x H {h} x D {l}   |   {len(V)} non-air blocks   |   view A',fill=(40,55,35));d.text((625,570),'View B / approx colors & partial-block shapes',fill=(40,55,35));d.text((1225,570),'Bare skeleton / supplied wood coordinates',fill=(40,55,35))
+out.save(a.output)
