@@ -40,6 +40,14 @@ async function go(){
  el('goal').value='生成一棵秋季银杏，1米=1.5格，树高约12米，冠幅8米，冠深7米。';el('parse').click();assert.equal(el('species').value,'银杏');assert.equal(el('dw').textContent,12);assert.equal(el('dh').textContent,18);
  el('goal').value='生成银杏 1米=2格';el('parse').click();assert(el('status').className.includes('error'));
  el('import').files=[{size:200,text:async()=>JSON.stringify({...draft,status:'confirmed'})}];await el('import').fire('change');assert.equal(el('state').textContent,'草稿 · 未确认');assert.equal(el('species').value,'银杏');
+ // Regression: user changes the freeze option even though the draft contains a stale text restriction.
+ el('import').files=[{size:350,text:async()=>JSON.stringify({...draft,constraints:'不使用依赖特殊冻结状态的方块'})}];await el('import').fire('change');
+ assert.equal(el('frozen_states').checked,false);
+ el('frozen_states').checked=true;el('frozen_states').fire('input');assert(el('freeze_warn').textContent.includes('已允许'));
+ el('confirm').click();assert.equal(JSON.parse(el('jsonout').textContent).frozen_states,true);
+ await el('copyprompt').click();assert(clipboard.at(-1).includes('不得按更严格的旧限制覆盖配置'));assert(clipboard.at(-1).includes('frozen_states=true 允许'));
+ el('frozen_states').checked=false;el('frozen_states').fire('input');assert(el('freeze_warn').textContent.includes('已禁止'));
+ el('confirm').click();assert.equal(JSON.parse(el('jsonout').textContent).frozen_states,false);
  el('import').files=[{size:10,text:async()=>'{x'}];await el('import').fire('change');assert(el('status').className.includes('error'));
  console.log('PASS: core parser + schema + actual event handlers: input, dimension updates, confirmation, copy, download, invalidation, import and error checks.');
 }

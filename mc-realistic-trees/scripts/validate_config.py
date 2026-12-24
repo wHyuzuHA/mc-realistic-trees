@@ -44,6 +44,13 @@ def main():
   print('\n'.join(e),file=sys.stderr);return 1
  if a.require_confirmed and c['status']!='confirmed':
   print('Draft: user confirmation still required',file=sys.stderr);return 2
- print(json.dumps({'status':c['status'],'estimated_blocks_w_h_d':dimensions(c),'valid':True},ensure_ascii=False))
+ result={'status':c['status'],'estimated_blocks_w_h_d':dimensions(c),'valid':True,
+         'frozen_states':c['frozen_states'],
+         'configuration_policy':'Confirmed structured fields override stale defaults and Agent-prefilled constraints; clarify only conflicting requirements explicitly added by the user.',
+         'frozen_policy':'Allowed when useful; in-game stability unverified' if c['frozen_states'] else 'Disallow states that require freezing; use stable alternatives'}
+ # Flag the reported stale-text pattern without silently rewriting user-entered text.
+ if c['frozen_states'] and re.search(r'不使用依赖特殊冻结状态的方块|禁止冻结|不使用冻结|不用冻结',c['constraints']):
+  result['warning']='Freeze toggle is true, but constraints mention a ban. Ignore if Agent-prefilled/stale; clarify only if explicitly added by the user. Do not silently disable freezing.'
+ print(json.dumps(result,ensure_ascii=False))
  return 0
 if __name__=='__main__':sys.exit(main())

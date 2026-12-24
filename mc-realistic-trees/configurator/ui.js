@@ -39,7 +39,7 @@ function update(){
  if(src){$('preview').src=src;$('caption').textContent=p.name+' 历史资产参考 · 非实时渲染';}else{$('preview').removeAttribute('src');$('caption').textContent='暂无该树种样例。实际预览在生成后提供。';}
  $('summary').textContent='单棵 ｜ '+(c.species||'待选树种')+' ｜ '+label('scene')+' ｜ '+label('season')+'\n'+label('trunk')+' ｜ '+label('density')+' ｜ '+label('precision')+'\n输出：'+c.outputs.join(' / ');
  $('summary').style.whiteSpace='pre-line';
- $('freeze_warn').textContent=c.frozen_states?'特殊状态可能受更新影响，须在游戏副本验证。':'已禁止特殊冻结状态；Agent 须采用稳定替代方块。';
+ $('freeze_warn').textContent=c.frozen_states?'已允许依赖冻结的特殊状态；是否使用取决于造型需求，须在游戏副本验证。':'已禁止特殊冻结状态；Agent 须采用稳定替代方块。';
 }
 function errors(d){let e=C.check(d,schema);for(const k of [...dims,'seed'])if($(k).validity.badInput)e.push(k+'：输入数字有误');return e;}
 function requireValid(d){let e=errors(d);if(e.length){setstatus(e.slice(0,3).join('；'),'error');return false;}return true;}
