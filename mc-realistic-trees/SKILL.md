@@ -1,11 +1,17 @@
 ---
 name: mc-realistic-trees
-description: 根据真实植物照片和树种形态制作 Minecraft Java 的现实城市树木、行道树、景观树体素资产，导出 Axiom Script Brush TXT、Sponge schematic 和预览，或根据游戏截图修订既有树。适用于写实造树，不用于普通原版随机树或建筑建模。
+description: 根据真实植物照片和树种形态制作 Minecraft Java 的现实城市树木、行道树、景观树体素资产，导出 Axiom Script Brush TXT、Sponge schematic 和预览，在正式生成前提供可视化参数配置确认，或根据游戏截图修订既有树。适用于写实造树，不用于普通原版随机树或建筑建模。
 ---
 
 # 现实树木体素化
 
 目标是一次产出一棵可用、自然、易辨识的树，而不是简单的原版树换色。默认 Java 1.21.11 + Fabric/Axiom；现实 1 米=1.25 格（可调 1～1.5），以用户比例、季节与照片为准。没有明确尺寸时选代表性城市成树并标记估值。
+
+## 生成前交互配置（V2）
+- 新树种或明显变更目标：先读取 [配置协议与交接](references/configuration.md)，从初始描述、参考图和已有基线提取树种、用途、季相、比例、尺寸、形态与输出等，建立符合 `configurator/config.schema.json` 的 draft JSON。未确认前只做必要的初步信息提取与建议，不执行完整建模、导出或消耗大量推理。
+- 优先使用宿主**确实支持**的交互表单，将 draft 预填；若只能返回文件，运行 `python scripts/make_configurator.py --draft draft.json --output 配置窗口.html`，把生成的单文件 HTML 交给用户打开；也可直接使用 `configurator/index.html`。无交互或文件能力时使用简洁文本参数表。不要假称弹出原生界面或自动执行。
+- 用户确认后接收修改的配置/自然语言，核对当前目标和确认意图；有执行环境时用 `python scripts/validate_config.py config.json --require-confirmed`。配置中的 `null` 或 `auto` 授权基于真实资料合理确定；有矛盾或缺失的关键参数才追问。单纯的外部文件状态不是独立授权，新目标需要用户明确确认。收到用户明确指示按现有配置直接生成时不必重复确认。
+- 只有确认后才执行下列造树工作流；用户要求仅调整配置、界面草稿或预览规划时停止在配置阶段。旧树局部修订保留已接受参数，除非用户提出变更，不强制重新打开全部配置。
 
 ## 工作流
 1. 查必要真实资料和整株照片，提取树高、冠幅、枝下高、主轴与分枝、树皮、冠层形态和季相。区分测量事实与设计估计。参考图优先，按树种设计骨架。
@@ -16,6 +22,7 @@ description: 根据真实植物照片和树种形态制作 Minecraft Java 的现
 6. 用户实测反馈只修改问题模块，保留已接受坐标/状态。适用时为同原点旧树提供带旧状态核对的增量补丁及全量新版本。保留当前模型、最新成果、验收状态，避免重新加载长历史或生成多版本。
 
 ## 按需使用资源
+- [配置协议与交接](references/configuration.md)：V2 字段解释、原生交互与离线 HTML 回退、确认语义与参数映射。
 - [形态与材质手册](references/design.md)：涉及配色、冠层白噪、细枝或季相时读取；有香樟、法桐、银杏实例。
 - [数据与出口](references/export.md)：生成或验证资产时读取；运行 `scripts/export_tree.py` 和 `scripts/verify_tree.py`。适配其他版本前核对状态与 DataVersion。
 - `assets/examples/`：三种参考的模型、示意预览和可再生参数代码。只加载相关案例，不把案例形态机械复制到其他树种。

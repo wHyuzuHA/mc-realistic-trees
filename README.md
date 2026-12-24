@@ -1,6 +1,10 @@
-# MC 现实树库 | Minecraft Realistic Trees
+# MC 现实树库 | Minecraft Realistic Trees V2.0
 
 让真实树木以 Minecraft 体素资产的形式出现。这套面向 AI Agent 的造树工作流以城市道路与景观树为目标，通过植物形态研究、枝架设计、分层叶团与非完整方块搭配，制作可导入 Axiom 的写实树木。它不仅是一段提示词，还包含可复用的生成、导出及离线验证工具。
+
+**V2.0 新增：生成前交互配置器。** 先让 AI 提取你的初始目标，再调整参数、确认配置，最后生成树木。支持可离线打开的 HTML、统一 JSON 协议和普通提示词。
+
+[下载 V2.0 Skill](mc-realistic-trees-v2.zip) · [配置器 HTML（下载后打开）](mc-realistic-trees/configurator/index.html) · [中文使用说明](docs/使用说明.md) · [更新日志](CHANGELOG.md)
 
 默认环境：Minecraft Java 1.21.11 · Fabric · Axiom。现实 1 米对应 1～1.5 格，默认 1.25 格/米。
 
@@ -21,6 +25,15 @@
 - 从同一坐标模型导出 Sponge schematic v2 和 Axiom TXT，以及近似体素预览。
 - 保留已认可的模型部分，按实测反馈局部修订；复用工具，降低重复生成与上下文负担。
 
+## V2 配置工作流
+
+输入目标 → AI 提取并预填参数 → 用户调整与确认 → 接收配置 JSON → 执行建模 → 交付与验收。
+
+- 配置包括树种、场景、季节、参考照片、比例与尺寸、冠形、枝干、冠层密度、叶团碎化、方块材质、特殊冻结、精度、种子与导出格式。
+- 可交互的 Agent 通过宿主支持的真实表单呈现，支持文件的 Agent 可以生成预填 HTML；普通聊天模型可使用独立配置器。不是所有 AI 平台均支持原生弹窗。
+- HTML 只负责本地配置、校验、换算及 JSON/提示词导出，不会联网或调用 AI。确认后将 JSON/提示词及原始参考图片发送给原 Agent。
+- 确认前不执行完整建模，降低反复生成与上下文负担；已认可的旧树局部优化不强制重复配置。模型能否减少额度消耗仍取决于平台。
+
 ## 快速使用
 
 ### 方式一：普通聊天模型
@@ -33,9 +46,27 @@
 
 ### 方式二：支持 Agent Skills 的工具
 
-下载 [V1.0 分享包](mc-realistic-trees-v1.zip)，解压，将其中完整的 `mc-realistic-trees/` 目录导入目标工具支持的 Skill 目录；或将目录交给能读取文件的 Agent，要求先读 [SKILL.md](mc-realistic-trees/SKILL.md)，再按需运行脚本。
+下载 [V2.0 分享包](mc-realistic-trees-v2.zip)，解压，将其中完整的 `mc-realistic-trees/` 目录导入目标工具支持的 Skill 目录；或将目录交给能读取文件的 Agent，要求先读 [SKILL.md](mc-realistic-trees/SKILL.md)，再按需运行脚本。
 
-### 方式三：用 Python 导出自定义模型
+### 方式三：独立 HTML 配置器（无需 Agent Skills 支持）
+
+下载 [配置器 HTML](mc-realistic-trees/configurator/index.html)（在 GitHub 文件页点击 Download raw file，保存为 .html 后用浏览器打开），或解压 V2 分享包后打开 `mc-realistic-trees/configurator/index.html`。
+
+1. 输入目标或选择树种，并点击“解析目标 / 推荐值”。常见树种可以自动给出历史案例推荐值；复杂目标可由 Agent 预填。没有历史案例的数值留空表示自动。
+2. 调整尺寸、形态、密度、材质和输出类型。点击确认，打开配置摘要。
+3. 下载 JSON 或复制完整交接提示词，返回当前 AI 对话发送。若有参考图片，同时附原图。
+4. Agent 收到明确确认后执行造树工作流。生成前配置不等于已完成建模。
+
+Agent 创建预填面板（在技能目录）：
+
+```bash
+python scripts/validate_config.py configurator/example-draft.json
+python scripts/make_configurator.py --draft configurator/example-draft.json --output config-window.html
+# 用户调整并返回 confirmed JSON 后
+python scripts/validate_config.py config.json --require-confirmed
+```
+
+### 方式四：用 Python 导出自定义模型
 
 进入技能目录，需要 Python 3.9+；预览另需 Pillow、完整 Lua 模拟验证需 Lua 5.4 动态库。
 
@@ -60,3 +91,7 @@ python scripts/preview_tree.py output/plane/model.json output/plane/preview.png
 三个案例均通过了通用导出器的 NBT 往返、逐格一致性和 Lua 模拟执行检查。香樟 V4、悬铃木 V2 曾在游戏中得到观感认可；银杏 V3 是基于 V2 实测反馈的枝干简化改版，尚待客户端确认。不同客户端、材质包与冻结机制可能影响实际表现。
 
 欢迎以树种、现实照片、游戏内截图、使用版本和问题位置提供反馈。遇到已认可的资产，优先定位并局部修改，不必重做整树。
+
+## 历史版本
+
+V1.0 [分享包](mc-realistic-trees-v1.zip) 保留供兼容和回退。V2 不改变原有三种成品案例和已验证导出器。

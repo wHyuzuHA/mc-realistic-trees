@@ -1,0 +1,33 @@
+{
+  "schema": "mc-realistic-trees/v2",
+  "status": "draft",
+  "goal": "生成一棵成熟的夏季二球悬铃木，作为城市行道树。",
+  "species": "二球悬铃木",
+  "scene": "street",
+  "season": "summer",
+  "scale": 1.25,
+  "size_m": {
+    "height": 16.8,
+    "width": 20,
+    "depth": 16.8,
+    "clear_trunk": null
+  },
+  "shape": "vase",
+  "trunk": "simple",
+  "density": "moderate",
+  "fragmentation": "natural",
+  "material": "all_blocks",
+  "non_full_blocks": true,
+  "decorations": true,
+  "frozen_states": true,
+  "version": "Java 1.21.11 + Axiom",
+  "precision": "standard",
+  "seed": null,
+  "outputs": [
+    "schem",
+    "axiom_txt",
+    "preview"
+  ],
+  "reference_files": [],
+  "constraints": ""
+}
