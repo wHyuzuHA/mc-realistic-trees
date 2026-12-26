@@ -10,6 +10,11 @@ P=args.output; P.mkdir(parents=True,exist_ok=True)
 name=args.name
 assert re.fullmatch(r"[^/\\]+",name) and name not in (".","..")
 m=json.loads(args.model.read_text(encoding="utf-8"))
+if m.get('format')=='tree-2.1':
+    from policy import audit
+    audit(m)
+elif isinstance(m.get('config'),dict) and any(m['config'].get(k) is False for k in ('frozen_states','non_full_blocks','decorations')):
+    raise ValueError('Unclassified legacy model: audit or migrate before restricted export')
 V={}
 for x,y,z,s in m["blocks"]:
     p=x,y,z
@@ -57,6 +62,8 @@ lines=['$once$','-- Java 1.21.11 / Axiom; click ground beneath trunk center.',
        '-- Default: air only. Special states may require No Updates / Force Place.',
        'local overwrite=$boolean(允许覆盖已有方块,false)$',
        'local coral=$boolean(冻结黄色珊瑚,true)$','local b={}']
+if m.get('format')=='tree-2.1':
+    lines[-2]='-- Frozen dependencies: '+json.dumps(m['risks'],sort_keys=True)
 for i,s in enumerate(pal[1:],1):
     expr=state_lua(s)
     if s.split('[')[0] in ('minecraft:horn_coral','minecraft:horn_coral_fan'):

@@ -2,6 +2,10 @@ import pathlib, json, struct, gzip, re, ctypes, ctypes.util, collections
 import sys
 P=pathlib.Path(sys.argv[1])
 m=json.loads((P/'model.json').read_text())
+if not __debug__: raise RuntimeError('verification requires Python without -O')
+if m.get('format')=='tree-2.1':
+ from policy import audit
+ audit(m)
 expected={(x,y,z):s for x,y,z,s in m['blocks']}
 f=next(P.glob('*.schem')); data=gzip.decompress(f.read_bytes()); index=0
 def rd(fmt):
@@ -47,8 +51,13 @@ for i,n in enumerate(values):
  p=(lo[0]+i%w,lo[1]+i//(w*l),lo[2]+i//w%l)
  if n:actual[p]=palette[n]
 assert actual==expected, 'schem mismatch'
+if m.get('format')=='tree-2.1':
+ assert [w,h,l]==m['actual_size']
+ assert len(expected)==len(m['blocks'])
+ assert (0,0,0) in expected
 # Lua 5.4 execution against independent stubs. Target y=80 ground, tree placed y+1.
 lib=ctypes.util.find_library("lua5.4")
+if not lib and '--require-lua' in sys.argv:sys.exit('liblua5.4 required')
 if not lib:
  print("PASS NBT round-trip; Lua runtime missing, Lua simulation NOT VERIFIED");sys.exit(0)
 lua=ctypes.CDLL(lib)
@@ -106,5 +115,5 @@ for p,s in expected.items():
   assert fallback[p].startswith("minecraft:yellow_stained_glass_pane[")
  else:
   assert fallback[p]==s
-print("PASS: NBT round-trip; Lua simulated placement exactly matches; existing-block guard; coral alternate")
+print("PASS: NBT round-trip; Lua simulated placement exactly matches; existing-block guard; optional legacy alternate")
 print("NOT VERIFIED: actual Minecraft block registry, visual textures, scheduled updates or Axiom client")

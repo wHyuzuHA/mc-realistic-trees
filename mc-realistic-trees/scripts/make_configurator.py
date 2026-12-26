@@ -15,6 +15,9 @@ def main():
  for key in ('camphor','plane','ginkgo'):
   f=C/'previews'/(key+'.png')
   previews[key]='data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode('ascii')
+ for key in ('tiered','bonsai','palm'):
+  f=ROOT/'assets'/'studies'/key/'run'/'preview.png'
+  previews[key]='data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode('ascii')
  data={'__SCHEMA__':safejson(json.loads((C/'config.schema.json').read_text())),
  '__INITIAL__':safejson(d),'__PREVIEWS__':safejson(previews),
  '__CORE__':(C/'core.js').read_text(),'__UI__':(C/'ui.js').read_text()}

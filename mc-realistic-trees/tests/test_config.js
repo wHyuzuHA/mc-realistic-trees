@@ -49,6 +49,14 @@ async function go(){
  el('frozen_states').checked=false;el('frozen_states').fire('input');assert(el('freeze_warn').textContent.includes('已禁止'));
  el('confirm').click();assert.equal(JSON.parse(el('jsonout').textContent).frozen_states,false);
  el('import').files=[{size:10,text:async()=>'{x'}];await el('import').fire('change');assert(el('status').className.includes('error'));
+ for(const [species,k,param,num] of [['水杉','tiered','tiers',6],['迎客松','bonsai','pads',4],['枣椰','palm','fronds',11]]){
+  el('goal').value='生成'+species;el('parse').click();
+  assert.equal(el('architecture').value,k);
+  for(const g of ['tiered','bonsai','palm'])assert.equal(el('group_'+g).style.display,g===k?'block':'none');
+  el(param).value=String(num);el(param).fire('input');el('confirm').click();
+  assert.equal(JSON.parse(el('jsonout').textContent)[param],num);
+  el(param).value='-1';el(param).fire('input');el('confirm').click();assert(el('status').className.includes('error'));
+ }
  console.log('PASS: core parser + schema + actual event handlers: input, dimension updates, confirmation, copy, download, invalidation, import and error checks.');
 }
 go().catch(e=>{console.error(e);process.exitCode=1});

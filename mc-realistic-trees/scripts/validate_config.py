@@ -28,6 +28,8 @@ def check(data):
   if isinstance(species,str) and not species.strip(): errors.append('species cannot be blank')
   size=data.get('size_m')
   if isinstance(size,dict):
+   if (data.get('architecture')=='palm' or (data.get('architecture','auto')=='auto' and species in ('枣椰树','枣椰','海枣','date palm'))) and size.get('clear_trunk') is not None and data.get('neck') is not None:
+    errors.append('choose neck OR clear_trunk')
    h,c=size.get('height'),size.get('clear_trunk')
    if type(h) in (int,float) and type(c) in (int,float) and c>=h: errors.append('clear_trunk must be less than height')
  return errors

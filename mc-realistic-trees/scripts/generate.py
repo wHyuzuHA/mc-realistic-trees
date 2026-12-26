@@ -1,0 +1,516 @@
+"""Three original, seed-driven architecture studies. Coordinates are rooted at ground + 1."""
+
+import argparse, json, random, subprocess, sys, tempfile
+from math import sin, cos, pi, floor, hypot
+from pathlib import Path
+from shutil import copyfile
+from policy import audit, state
+from validate_config import check, dimensions
+
+HERE = Path(__file__).resolve().parent
+DEFAULTS = {"tiered": (13, 28, 13), "bonsai": (25, 13, 11), "palm": (15, 27, 13)}
+AUTO = {
+    "水杉": "tiered",
+    "metasequoia": "tiered",
+    "dawn redwood": "tiered",
+    "迎客松": "bonsai",
+    "盆景松": "bonsai",
+    "枣椰": "palm",
+    "枣椰树": "palm",
+    "海枣": "palm",
+    "date palm": "palm",
+}
+COLORS = {
+    "weathered_cut_copper_slab": [77, 137, 110],
+    "acacia_trapdoor": [195, 95, 45],
+    "orange_terracotta": [191, 97, 40],
+    "acacia_planks": [173, 88, 48],
+    "birch_leaves": [111, 143, 70],
+    "jungle_leaves": [66, 116, 38],
+    "spruce_leaves": [44, 89, 67],
+    "moss_block": [94, 125, 50],
+    "big_dripleaf": [116, 152, 46],
+    "dark_oak_slab": [69, 47, 26],
+    "spruce_slab": [112, 81, 47],
+}
+
+
+def rnd(x):
+    return floor(x + 0.5)
+
+
+def build(c, previous=None):
+    errors = check(c)
+    if errors or c["status"] != "confirmed":
+        raise ValueError(errors or "confirm first")
+    mode = c.get("architecture", "auto")
+    if mode == "auto":
+        mode = AUTO.get(c["species"].strip().lower())
+    if mode not in DEFAULTS:
+        raise ValueError(
+            "Use the species-specific Skill workflow for this architecture"
+        )
+    if (
+        mode == "palm"
+        and c["size_m"]["clear_trunk"] is not None
+        and c.get("neck") is not None
+    ):
+        raise ValueError("choose either neck or clear_trunk")
+    if c["material"] == "custom":
+        raise ValueError("custom palette requires species-specific workflow")
+
+    def val(k, default):
+        return default if c.get(k) in (None, "auto") else c[k]
+
+    seed = val("seed", 21001)
+    rng = random.Random(seed)
+    turn = ["south", "west", "north", "east"].index(val("view", "south"))
+    W, H, D = [
+        a or rnd(b * c["scale"] / 1.25) for a, b in zip(dimensions(c), DEFAULTS[mode])
+    ]
+    # Dimensions are world X/Y/Z. Local +u is right as seen from the south.
+    if turn % 2:
+        W, D = D, W
+    if min(W, D) < 7 or H < 10:
+        raise ValueError("need width/depth >=7, height >=10")
+    off = val("bias", 0)
+    reach = val("reach", 0.73)
+    origin = rnd((W - 1) * (1 - reach if mode == "bonsai" else 0.5 - off * 0.24))
+    left, right = -origin, W - 1 - origin
+    back, front = -(D // 2), (D - 1) // 2
+
+    def clip(x, y, z):
+        return (
+            max(left, min(right, rnd(x))),
+            max(0, min(H - 1, rnd(y))),
+            max(back, min(front, rnd(z))),
+        )
+
+    def world(p):
+        x, y, z = p
+        for _ in range(turn):
+            x, z = -z, x
+        return x, y, z
+
+    def direction(dx, dz):
+        x, _, z = world((dx, 0, dz))
+        if abs(x) >= abs(z):
+            return "east" if x >= 0 else "west"
+        return "south" if z >= 0 else "north"
+
+    void = val("voids", 0.48)
+    taper = val("taper", 0.6 if c["trunk"] == "simple" else 0.75)
+    partial = c["non_full_blocks"]
+    autumn = mode == "tiered" and c["season"] in ("auto", "autumn")
+    plates = (
+        partial
+        and val(
+            "geometry",
+            "plates" if autumn and c["material"] == "all_blocks" else "foliage",
+        )
+        == "plates"
+    )
+    chance = (
+        {"sparse": 0.48, "moderate": 0.71, "lush": 0.91}[c["density"]]
+        + {"low": 0.08, "natural": 0, "high": -0.08}[c["fragmentation"]]
+        + {"young": -0.08, "old": 0.04}.get(c.get("maturity"), 0)
+    )
+    base = c["size_m"]["clear_trunk"]
+    base = (
+        rnd(base * c["scale"])
+        if base is not None
+        else rnd(H * {"tiered": 0.16, "bonsai": 0.24, "palm": val("neck", 0.69)}[mode])
+    )
+    if base > H - 5 and c["size_m"]["clear_trunk"] is None and c.get("neck") is None:
+        base = H - 5
+    if base > H - 5:
+        raise ValueError("leave at least five layers for crown")
+    cells = {}
+    reserve = set()
+    branches = []
+
+    def put(p, s, role, order, b):
+        if p in reserve or p in cells:
+            return
+        cells[p] = (s, role, order, b)
+
+    def trunk(y, ratio):
+        if partial and mode == "palm" and 0.12 < ratio < 0.91:
+            return state("mud_brick_wall")
+        if partial and ratio > 1 - 0.57 * taper:
+            return state(
+                "spruce_fence" if ratio > 1 - 0.22 * taper else "mud_brick_wall"
+            )
+        return state(
+            "dark_oak_wood"
+            if mode == "bonsai" or (mode == "palm" and y % 3 == 0)
+            else "spruce_wood"
+        )
+
+    def trace(points, level, parent=0):
+        # Digital centreline, filling one face at a time even on steep bends.
+        path = [points[0]]
+        for end in points[1:]:
+            start = path[-1]
+            delta = [b - a for a, b in zip(start, end)]
+            n = max(map(abs, delta))
+            for j in range(1, n + 1):
+                for i in sorted(range(3), key=lambda i: -abs(delta[i])):
+                    a = list(path[-1])
+                    a[i] = rnd(start[i] + j * delta[i] / n)
+                    if tuple(a) != path[-1]:
+                        path.append(tuple(a))
+        b = len(branches)
+        branches.append(
+            dict(
+                id=b,
+                parent=parent if b else None,
+                order=level,
+                controls=list(map(world, points)),
+            )
+        )
+        for j, p in enumerate(path):
+            x, y, z = p
+            if not level:
+                s = trunk(y, j / max(1, len(path) - 1))
+                if mode == "bonsai" and (j < 0.68 * len(path) or not partial):
+                    s = state(
+                        "dark_oak_wood",
+                        axis=(
+                            "y"
+                            if not j or y != path[j - 1][1]
+                            else "x" if world(p)[0] != world(path[j - 1])[0] else "z"
+                        ),
+                    )
+                if mode == "palm" and j == len(path) - 1:
+                    s = state("dark_oak_wood")
+            elif not partial or (
+                mode == "bonsai" and level == 1 and j < len(path) * (0.6 - 0.35 * taper)
+            ):
+                dx, _, dz = world((x - path[j - 1][0], 0, z - path[j - 1][2]))
+                s = state(
+                    "dark_oak_wood" if mode == "bonsai" else "spruce_wood",
+                    axis="x" if dx else "z" if dz else "y",
+                )
+            elif mode == "palm" and j > len(path) * 0.33:
+                s = state("jungle_leaves", persistent="true")
+            else:
+                s = state(
+                    "dark_oak_slab" if mode == "bonsai" else "spruce_slab",
+                    type=(
+                        "top" if j + 1 < len(path) and path[j + 1][1] > y else "bottom"
+                    ),
+                )
+            put(p, s, "skeleton", level, b)
+        return b, path
+
+    sprays = []
+
+    def leaf(p, b, dx, dz):
+        if p in cells or p in reserve:
+            return
+        face = direction(dx, dz)
+        if plates and not autumn:
+            s = state("weathered_cut_copper_slab", type="top" if b % 2 else "bottom")
+        elif plates:
+            s = state(
+                "acacia_trapdoor",
+                facing=face,
+                open="true",
+                half=rng.choice(["bottom", "top"]),
+            )
+        elif autumn and c["material"] == "all_blocks":
+            s = state(rng.choice(["orange_terracotta", "acacia_planks"]))
+        else:
+            k = rng.choice(
+                ["spruce_leaves", "spruce_leaves", "oak_leaves"]
+                if mode != "palm"
+                else ["azalea_leaves", "jungle_leaves", "oak_leaves"]
+            )
+            s = state(k, persistent="true")
+        put(p, s, "canopy", 3, b)
+
+    if mode == "tiered":
+        trace([(0, 0, 0), (0, H - 1, 0)], 0)
+        count = val("tiers", max(3, round((H - base) / 3)))
+        if count > H - base - 1:
+            raise ValueError("too many tiers")
+        for i in range(count):
+            f = i / count
+            y = base + rnd((H - 2 - base) * f)
+            start = i * val("twist", 61) * pi / 180
+            n = 4 if i == 0 else max(3, round(6 - 3 * f))
+            for j in range(n):
+                a = start + 2 * pi * (j + rng.uniform(-0.16, 0.16)) / n
+                dx, dz = cos(a), sin(a)
+                length = (1 - f) ** (0.55 + 0.42 * taper) * rng.uniform(0.84, 1.13)
+                x = dx * (right if dx >= 0 else -left) * length
+                z = dz * (front if dz >= 0 else -back) * length
+                # Establish cardinal extent on staggered basal arms only.
+                if i == 0 and j < 4:
+                    x, z = [(right, 0), (0, front), (left, 0), (0, back)][j]
+                    dx, dz = x, z
+                    a = j * pi / 2
+                rise = val("lift", 1) * rng.uniform(0.4, 1.4)
+                b, path = trace(
+                    [
+                        (0, y, 0),
+                        clip(x * 0.58, y + rng.choice([0, 0, 1]), z * 0.58),
+                        clip(x, y + rise, z),
+                    ],
+                    1,
+                )
+                for p in path[1:]:
+                    sprays.append((p, b, dx, dz, 1))
+                if len(path) > 4:
+                    x0, y0, z0 = path[len(path) // 2]
+                    side = rng.choice([-1, 1])
+                    q, twig = trace(
+                        [
+                            (x0, y0, z0),
+                            clip(
+                                x0 + dx * 0.18 - side * sin(a) * 1.6,
+                                y0 + 1,
+                                z0 + dz * 0.18 + side * cos(a) * 1.6,
+                            ),
+                        ],
+                        2,
+                        b,
+                    )
+                    sprays.extend((p, q, dx, dz, 1) for p in twig[1:])
+        for y in range(H - 4, H - 1):
+            sprays.append(((0, y, 0), 0, 1, 0, 1))
+    elif mode == "bonsai":
+        bend = val("bend", 0.68)
+        elbow = clip(left * bend * 0.6, base, back * 0.25)
+        fork = clip(right * 0.18, base + (H - 1 - base) * 0.47, front * 0.25)
+        top = clip(left * 0.2 + off * W * 0.24, H - 2, back * 0.27)
+        trace([(0, 0, 0), elbow, fork, top], 0)
+        count = val("pads", 5)
+        for j in range(count):
+            if j == 0:
+                start, end = elbow, clip(right, base + 2, front * 0.18)
+            elif j == 1:
+                start, end = elbow, clip(left, base + 2, back * 0.55)
+            elif j == 2:
+                start, end = fork, top
+            else:
+                f = (j - 2) / (count - 2)
+                start = fork
+                end = clip(
+                    right * (0.8 - f * 0.64) + off * 2,
+                    base + (H - base) * (0.2 + 0.55 * f),
+                    front * 0.77 if j % 2 else back * 0.77,
+                )
+            x, y, z = end
+            mid = clip(
+                (x + start[0]) * 0.5, (y + start[1]) * 0.5 - 1, (z + start[2]) * 0.45
+            )
+            if j == 0:
+                mid = clip(right * 0.38, base + 1, back * 0.52)
+                start = elbow
+            controls = [start, mid, end]
+            if j == 0:
+                controls = [
+                    start,
+                    clip(right * 0.12, base + 2, 0),
+                    mid,
+                    clip(right * 0.7, base, front * 0.2),
+                    end,
+                ]
+            b, path = trace(controls, 1)
+            if j == 0:
+                q, twig = trace([mid, clip(mid[0] + 2, base + 2, back * 0.8)], 2, b)
+                sprays.extend((p, q, 1, -1, 1) for p in twig)
+            radius = max(2, rnd(W * (0.12 if j else 0.17)))
+            for k in range(5):
+                a = k * 2 * pi / 5 + j
+                target = clip(x + cos(a) * radius, y + (k % 2), z + sin(a) * D * 0.23)
+                q, twig = trace([end, target], 2, b)
+                sprays.extend((p, q, cos(a), sin(a), val("thickness", 2)) for p in twig)
+    else:
+        hub = (0, base, 0)
+        trace([(0, 0, 0), hub], 0)
+        count = val("fronds", 11)
+        peak = val("peak", 0.48)
+        for j in range(count):
+            a = (j * 2 * pi / count) + rng.uniform(-0.09, 0.09)
+            dx, dz = cos(a), sin(a)
+            inner = j % 3 == 2
+            radius = rng.uniform(0.55, 0.72) if inner else 1
+            x = dx * (right if dx >= 0 else -left) * radius
+            z = dz * (front if dz >= 0 else -back) * radius
+            high = (H - 1 - base) * (1 if inner else rng.uniform(0.4, 0.72))
+            drop = val("drop", 0.68) * (H - 1 - base) * (0.26 if inner else 0.72)
+            controls = [hub]
+            for step in range(1, 10):
+                t = step / 9
+                h = (
+                    high * (1 - (1 - t / peak) ** 2)
+                    if t <= peak
+                    else high - drop * ((t - peak) / (1 - peak)) ** 2
+                )
+                controls.append(clip(x * t + off * t, base + h, z * t))
+            b, path = trace(controls, 1)
+            for p in path[2:-1]:
+                sprays.append((p, b, dx, dz, 1))
+
+    # Explicit masks exclude foliage, after centreline placement and before sampling.
+    def gap(p):
+        x, y, z = p
+        if not void:
+            return False
+        if mode == "tiered":
+            f = (y - base) * count / (H - 2 - base)
+            return hypot(x, z) > 1.5 and 0.14 < f % 1 < 0.14 + 0.58 * void
+        if mode == "bonsai":
+            return (
+                x > right * 0.2 and abs(y - base - (H - base) * 0.34) < 0.5 + void * 1.5
+            )
+        from math import atan2
+
+        return (
+            hypot(x, z) > 2
+            and abs(((atan2(z, x) * count / (2 * pi)) % 1) - 0.5) < void * 0.34
+        )
+
+    for p, b, dx, dz, layers in sprays:
+        x, y, z = p
+        sides = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        if mode == "palm":
+            sides = sides[2:] if abs(dx) > abs(dz) else sides[:2]
+        for u, v in sides + [(0, 0)]:
+            for dy in range(layers):
+                h = dy + int((u, v) == (0, 0))
+                target = clip(x + u, y + h, z + v)
+                if target in cells:
+                    continue
+                if gap(target):
+                    reserve.add(target)
+                    continue
+                if h and (target[0], target[1] - 1, target[2]) not in cells:
+                    continue
+                prob = chance * (0.68 if mode == "tiered" else 0.84)
+                if rng.random() < prob:
+                    leaf(target, b, dx, dz)
+    # Decorative stream is independent: toggling it cannot perturb structure.
+    if partial and c["decorations"]:
+        for (x, y, z), (_, role, _, b) in list(cells.items()):
+            p = (x, y + 1, z)
+            if (
+                role != "canopy"
+                or y >= H - 1
+                or p in cells
+                or gap(p)
+                or rng.random() > 0.22
+            ):
+                continue
+            if c["frozen_states"]:
+                s = {
+                    "palm": state(
+                        "big_dripleaf", tilt="partial", facing=direction(x, z)
+                    ),
+                    "bonsai": state("fern"),
+                    "tiered": (
+                        state("orange_candle", candles="3") if autumn else state("fern")
+                    ),
+                }[mode]
+            else:
+                s = (
+                    state("acacia_trapdoor", open="true", facing=direction(x, z))
+                    if plates and autumn
+                    else state("oak_leaves", persistent="true")
+                )
+            put(p, s, "detail", 4, b)
+    # In normal mode do not encode artificial wall/fence connection masks next
+    # to horizontal neighbours. A wood post survives without a frozen junction.
+    if not c["frozen_states"]:
+        for (x, y, z), (s, r, o, b) in list(cells.items()):
+            if s in (state("mud_brick_wall"), state("spruce_fence")) and any(
+                (x + dx, y, z + dz) in cells
+                for dx, dz in [(1, 0), (-1, 0), (0, 1), (0, -1)]
+            ):
+                cells[x, y, z] = (state("spruce_wood"), r, o, b)
+    result = {world(p): v for p, v in cells.items()}
+    locked = c.get("locks", [])
+    if locked:
+        if not previous or previous.get("architecture") != mode:
+            raise ValueError("locks require matching V2.1 model")
+        audit(previous)
+        old = {tuple(r[:3]): r[3] for r in previous["blocks"]}
+        kept = {
+            tuple(r[:3]): (old[tuple(r[:3])], *r[3:])
+            for r in previous["roles"]
+            if r[3] in locked
+        }
+        result = {p: v for p, v in result.items() if v[1] not in locked}
+        if result.keys() & kept.keys():
+            raise ValueError("locked module collision")
+        if json.loads(json.dumps(previous["branches"])) != json.loads(
+            json.dumps(branches)
+        ):
+            raise ValueError("locked branch graph changed")
+        result.update(kept)
+    m = dict(
+        format="tree-2.1",
+        config=c,
+        scale=c["scale"],
+        seed=seed,
+        architecture=mode,
+        colors=COLORS,
+        branches=branches,
+        reserved=sorted(map(world, reserve)),
+        wood=sorted(p for p, v in result.items() if v[1] == "skeleton"),
+        blocks=[[*p, v[0]] for p, v in sorted(result.items())],
+        roles=[[*p, *v[1:]] for p, v in sorted(result.items())],
+    )
+    m["risks"] = audit(m)
+    m["actual_size"] = [max(v) - min(v) + 1 for v in zip(*result)]
+    m["target_size"] = [D, H, W] if turn % 2 else [W, H, D]
+    return m
+
+
+def run(c, out, previous=None):
+    m = build(c, previous)
+    if out.exists() and any(out.iterdir()):
+        raise ValueError("choose an empty output directory")
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        model = d / "model.json"
+        model.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+
+        def tool(name, *args):
+            subprocess.run([sys.executable, str(HERE / name), *args], check=True)
+
+        tool("export_tree.py", model, d, "--name", m["architecture"])
+        tool("verify_tree.py", d)
+        if "preview" in c["outputs"]:
+            tool("preview_tree.py", model, d / "preview.png")
+        out.mkdir(parents=True, exist_ok=True)
+        for f in d.iterdir():
+            if f.suffix == ".txt" and "axiom_txt" not in c["outputs"]:
+                continue
+            if f.suffix == ".schem" and "schem" not in c["outputs"]:
+                continue
+            copyfile(f, out / f.name)
+        print(
+            "actual/target",
+            m["actual_size"],
+            m["target_size"],
+            "seed",
+            m["seed"],
+            "freeze risks",
+            m["risks"],
+            "reserved",
+            len(m["reserved"]),
+        )
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("config", type=Path)
+    ap.add_argument("output", type=Path)
+    ap.add_argument("--previous", type=Path)
+    a = ap.parse_args()
+    load = lambda f: json.loads(f.read_text(encoding="utf-8"))
+    run(load(a.config), a.output, load(a.previous) if a.previous else None)

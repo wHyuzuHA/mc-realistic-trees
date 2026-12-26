@@ -1,0 +1,375 @@
+{
+  "spruce_wood": [
+    {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    {
+      "axis": "y"
+    }
+  ],
+  "dark_oak_wood": [
+    {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    {
+      "axis": "y"
+    }
+  ],
+  "mud_brick_wall": [
+    {
+      "east": [
+        "none",
+        "low",
+        "tall"
+      ],
+      "north": [
+        "none",
+        "low",
+        "tall"
+      ],
+      "south": [
+        "none",
+        "low",
+        "tall"
+      ],
+      "up": [
+        "true",
+        "false"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ],
+      "west": [
+        "none",
+        "low",
+        "tall"
+      ]
+    },
+    {
+      "east": "none",
+      "north": "none",
+      "south": "none",
+      "up": "true",
+      "waterlogged": "false",
+      "west": "none"
+    }
+  ],
+  "spruce_fence": [
+    {
+      "east": [
+        "true",
+        "false"
+      ],
+      "north": [
+        "true",
+        "false"
+      ],
+      "south": [
+        "true",
+        "false"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ],
+      "west": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "east": "false",
+      "north": "false",
+      "south": "false",
+      "waterlogged": "false",
+      "west": "false"
+    }
+  ],
+  "acacia_trapdoor": [
+    {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "top",
+        "bottom"
+      ],
+      "open": [
+        "true",
+        "false"
+      ],
+      "powered": [
+        "true",
+        "false"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "facing": "north",
+      "half": "bottom",
+      "open": "false",
+      "powered": "false",
+      "waterlogged": "false"
+    }
+  ],
+  "spruce_slab": [
+    {
+      "type": [
+        "top",
+        "bottom",
+        "double"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "type": "bottom",
+      "waterlogged": "false"
+    }
+  ],
+  "dark_oak_slab": [
+    {
+      "type": [
+        "top",
+        "bottom",
+        "double"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "type": "bottom",
+      "waterlogged": "false"
+    }
+  ],
+  "orange_terracotta": [
+    {},
+    {}
+  ],
+  "acacia_planks": [
+    {},
+    {}
+  ],
+  "azalea_leaves": [
+    {
+      "distance": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "persistent": [
+        "true",
+        "false"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "distance": "7",
+      "persistent": "false",
+      "waterlogged": "false"
+    }
+  ],
+  "birch_leaves": [
+    {
+      "distance": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "persistent": [
+        "true",
+        "false"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "distance": "7",
+      "persistent": "false",
+      "waterlogged": "false"
+    }
+  ],
+  "oak_leaves": [
+    {
+      "distance": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "persistent": [
+        "true",
+        "false"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "distance": "7",
+      "persistent": "false",
+      "waterlogged": "false"
+    }
+  ],
+  "jungle_leaves": [
+    {
+      "distance": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "persistent": [
+        "true",
+        "false"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "distance": "7",
+      "persistent": "false",
+      "waterlogged": "false"
+    }
+  ],
+  "spruce_leaves": [
+    {
+      "distance": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "persistent": [
+        "true",
+        "false"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "distance": "7",
+      "persistent": "false",
+      "waterlogged": "false"
+    }
+  ],
+  "moss_block": [
+    {},
+    {}
+  ],
+  "orange_candle": [
+    {
+      "candles": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "lit": [
+        "true",
+        "false"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "candles": "1",
+      "lit": "false",
+      "waterlogged": "false"
+    }
+  ],
+  "fern": [
+    {},
+    {}
+  ],
+  "big_dripleaf": [
+    {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "tilt": [
+        "none",
+        "unstable",
+        "partial",
+        "full"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "facing": "north",
+      "tilt": "none",
+      "waterlogged": "false"
+    }
+  ],
+  "weathered_cut_copper_slab": [
+    {
+      "type": [
+        "top",
+        "bottom",
+        "double"
+      ],
+      "waterlogged": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "type": "bottom",
+      "waterlogged": "false"
+    }
+  ]
+}

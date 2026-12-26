@@ -7,12 +7,17 @@ const scalar=['goal','species','scene','season','scale','shape','trunk','density
 const bools=['non_full_blocks','decorations','frozen_states'];
 const dims=['height','width','depth','clear_trunk'];
 const outs=['schem','axiom_txt','preview'];
-const all=[...scalar,...bools,...dims,...outs.map(x=>'out_'+x)];
+const choices=["architecture", "region", "cultivation", "maturity", "view", "geometry"], nums=["bias", "taper", "voids", "tiers", "twist", "lift", "reach", "bend", "pads", "thickness", "fronds", "neck", "peak", "drop"], locks=["skeleton", "canopy", "detail"];
+const groups={"common": ["region", "cultivation", "maturity", "view", "bias", "taper", "voids", "geometry"], "tiered": ["tiers", "twist", "lift"], "bonsai": ["reach", "bend", "pads", "thickness"], "palm": ["fronds", "neck", "peak", "drop"]};
+const all=[...choices,...nums,...locks.map(k=>'lock_'+k),...scalar,...bools,...dims,...outs.map(x=>'out_'+x)];
 const setstatus=(s,kind='')=>{$('status').textContent=s;$('status').className='status '+kind;};
 function resetConfirmation(){confirmed=null;$('state').textContent='草稿 · 未确认';$('result').style.display='none';}
 function clearPreview(){for(const u of urls)URL.revokeObjectURL(u);urls=[];$('thumbs').replaceChildren();$('refs').value='';}
 function apply(d){
  c=JSON.parse(JSON.stringify(d)); c.status='draft';refNames=c.reference_files||[];clearPreview();
+ for(const k of choices)$(k).value=c[k]??(k==='region'?'':'auto');
+ for(const k of nums)$(k).value=c[k]??'';
+ for(const k of locks)$('lock_'+k).checked=(c.locks||[]).includes(k);
  for(const k of scalar)$(k).value=c[k]??'';
  // Allow a valid non-step scale imported from Agent. UI slider supports hundredths.
  if(Number(c.scale)!==Number($('scale').value)){$('scale').step='any';$('scale').value=c.scale;}
@@ -23,6 +28,9 @@ function apply(d){
 }
 function read(){
  let d=C.defaults();
+ for(const k of choices)if($(k).value)d[k]=$(k).value;
+ for(const k of nums)if($(k).value!=='')d[k]=Number($(k).value);
+ d.locks=locks.filter(k=>$('lock_'+k).checked);
  for(const k of scalar){const v=$(k).value;d[k]=k==='scale'?Number(v):k==='seed'?(v===''?null:Number(v)):v;}
  for(const k of bools)d[k]=$(k).checked;
  for(const k of dims)d.size_m[k]=$(k).value===''?null:Number($(k).value);
@@ -34,14 +42,21 @@ function update(){
  c=read();$('scaleVal').textContent=c.scale.toFixed(2).replace(/0$/,'')+' 格';
  const [w,h,d]=C.dimensions(c);$('dw').textContent=w??'自动';$('dh').textContent=h??'自动';$('dd').textContent=d??'自动';
  $('filenames').textContent=refNames.length?refNames.join(' · '):'未添加参考图片';
- let p=C.presetFor(c.species),src=p?.preview&&previews[p.preview];
+ const route=c.architecture==='auto'?C.presetFor(c.species)?.architecture:c.architecture;
+ for(const k of ['tiered','bonsai','palm'])$('group_'+k).style.display=k===route?'block':'none';
+ $('route').textContent=(['tiered','bonsai','palm'].includes(route)?'专用构造 · '+({tiered:'直立层冠',bonsai:'盆景展枝',palm:'放射叶轴'})[route]:'按树种交给 Agent 建模')+' · TXT 默认保护已有方块'+(c.locks.length?' · 需旧模型':'');
+ let p=C.presetFor(c.species),src=previews[route]||(p?.preview&&previews[p.preview]);
+ if(route==='palm'&&c.neck!=null&&c.size_m.clear_trunk!=null)$('route').textContent+=' · 冠颈比例与枝下高请二选一';
  $('preview').style.display=src?'block':'none';
- if(src){$('preview').src=src;$('caption').textContent=p.name+' 历史资产参考 · 非实时渲染';}else{$('preview').removeAttribute('src');$('caption').textContent='暂无该树种样例。实际预览在生成后提供。';}
+ if(src){$('preview').src=src;$('caption').textContent=(previews[route]?'同构造合成样例':p.name)+' 参考 · 非实时渲染';}else{$('preview').removeAttribute('src');$('caption').textContent='暂无该树种样例。实际预览在生成后提供。';}
  $('summary').textContent='单棵 ｜ '+(c.species||'待选树种')+' ｜ '+label('scene')+' ｜ '+label('season')+'\n'+label('trunk')+' ｜ '+label('density')+' ｜ '+label('precision')+'\n输出：'+c.outputs.join(' / ');
  $('summary').style.whiteSpace='pre-line';
- $('freeze_warn').textContent=c.frozen_states?'已允许依赖冻结的特殊状态；是否使用取决于造型需求，须在游戏副本验证。':'已禁止特殊冻结状态；Agent 须采用稳定替代方块。';
+ $('freeze_warn').textContent=c.frozen_states?'已允许依赖冻结的特殊状态；依赖项见模型 risks，须副本验证。':'已禁止特殊冻结状态；Agent 须采用稳定替代方块。';
+ if(['tiered','bonsai','palm'].includes(route)&&c.frozen_states&&c.non_full_blocks&&c.decorations){
+  $('freeze_warn').textContent+=' 可能使用'+({tiered:c.season==='autumn'||c.season==='auto'?'蜡烛':'蕨',bonsai:'蕨',palm:'倾斜垂滴叶'})[route]?.toString()+'。';
+ }
 }
-function errors(d){let e=C.check(d,schema);for(const k of [...dims,'seed'])if($(k).validity.badInput)e.push(k+'：输入数字有误');return e;}
+function errors(d){let e=C.check(d,schema);for(const k of [...dims,...nums,'seed'])if($(k).validity.badInput)e.push(k+'：输入数字有误');return e;}
 function requireValid(d){let e=errors(d);if(e.length){setstatus(e.slice(0,3).join('；'),'error');return false;}return true;}
 function blobDownload(name,content,typ){let a=document.createElement('a');const u=URL.createObjectURL(new Blob([content],{type:typ}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function download(d){blobDownload('mc-tree-config-v2-'+d.status+'.json',JSON.stringify(d,null,2),'application/json');}

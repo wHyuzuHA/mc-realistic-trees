@@ -25,9 +25,18 @@ def render(angle,bare=False):
  im=Image.new('RGB',(600,560),(230,232,224));d=ImageDraw.Draw(im)
  ca,sa=math.cos(angle),math.sin(angle)
  sz=min(19,300/max(h,1),420/max(w+l,1))
+ cx=cz=0
+ if m.get('format')=='tree-2.1':
+  cx=(lo[0]+hi[0])/2
+  cz=(lo[2]+hi[2])/2
+  sx=abs(ca)*(w+2)+abs(sa)*(l+2)
+  sy=.88*h+.52*(abs(sa)*(w+2)+abs(ca)*(l+2))
+  sz=min(535/sx,490/sy)
  def rot(x,z):return (ca*x-sa*z,sa*x+ca*z)
  def proj(x,y,z):
-  a,b=rot(x,z);return (300+sz*a,440-sz*(.88*y+.52*b))
+  a,b=rot(x-cx,z-cz)
+  baseline=280+.44*h*sz if m.get('format')=='tree-2.1' else 440
+  return (300+sz*a,baseline-sz*(.88*y+.52*b))
  # ground diamond
  ground=[proj(x,-.01,z) for x,z in [(lo[0]-1,lo[2]-1),(hi[0]+1,lo[2]-1),(hi[0]+1,hi[2]+1),(lo[0]-1,hi[2]+1)]]
  d.polygon(ground,fill=(198,204,191))
@@ -36,6 +45,8 @@ def render(angle,bare=False):
   x,y,z=p;c=color(s); n=s.split(':')[1].split('[')[0]
   # full cubes for leaves/wood, exact-ish narrower fence posts and horizontal rails for branch rendering
   boxes=[(x-.5,y,z-.5,x+.5,y+1,z+.5)]
+  if n=='big_dripleaf':
+   boxes=[(x-.05,y,z-.05,x+.05,y+.64,z+.05),(x-.43,y+.57,z-.38,x+.43,y+.68,z+.38)]
   if n.endswith('_fence'):
    boxes=[(x-.125,y,z-.125,x+.125,y+1,z+.125)]
    for key,dx,dz in [('east',1,0),('west',-1,0),('north',0,-1),('south',0,1)]:
@@ -63,7 +74,7 @@ def render(angle,bare=False):
    boxes=[(x-.0625,y,z-.0625,x+.0625,y+.40,z+.0625)]
   if n.endswith('_trapdoor'):
    dx='facing=east' in s or 'facing=west' in s
-   side=1 if ('facing=east' in s or 'facing=south' in s) else -1
+   side=-1 if ('facing=east' in s or 'facing=south' in s) else 1
    if 'open=true' in s:
     bx=x+side*.41 if dx else x;bz=z+side*.41 if not dx else z
     boxes=[(bx-(.09 if dx else .5),y,bz-(.5 if dx else .09),bx+(.09 if dx else .5),y+1,bz+(.5 if dx else .09))]

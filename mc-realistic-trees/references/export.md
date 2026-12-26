@@ -1,5 +1,8 @@
 # 数据格式、导出与验收
 
+V2.1.0 新增可选字段、专用枝架路径及限制校验。先参见[构造与验证手册](architecture.md)。原有团冠与历史导出说明仅适用于相应路径。
+
+
 ## 依赖
 Python 3.9+；导出 .schem/TXT 仅需标准库。验证器有独立 NBT 解码，完整 Lua 模拟还需要系统可发现的 Lua 5.4 动态库（例如 Linux 的 liblua5.4），若没有将明确显示未验证 Lua。预览器需 Pillow（`python -m pip install Pillow`）。已有示例的几何程序也依赖 Pillow。
 

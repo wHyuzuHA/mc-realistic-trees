@@ -1,0 +1,34 @@
+{
+  "schema": "mc-realistic-trees/v2",
+  "status": "confirmed",
+  "goal": "合成形态示例 · 水杉",
+  "species": "水杉",
+  "scene": "landscape",
+  "season": "autumn",
+  "scale": 1.5,
+  "size_m": {
+    "width": 7,
+    "height": 18,
+    "depth": 6.5,
+    "clear_trunk": 2.5
+  },
+  "shape": "custom",
+  "trunk": "simple",
+  "density": "moderate",
+  "fragmentation": "high",
+  "material": "all_blocks",
+  "non_full_blocks": true,
+  "decorations": true,
+  "frozen_states": true,
+  "version": "Java 1.21.11 + Axiom",
+  "precision": "fine",
+  "seed": 606227,
+  "outputs": [
+    "schem",
+    "axiom_txt",
+    "preview"
+  ],
+  "reference_files": [],
+  "constraints": "",
+  "architecture": "tiered"
+}
