@@ -3,6 +3,7 @@ import argparse,json,math,pathlib
 from PIL import Image,ImageDraw
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument("model",type=pathlib.Path);p.add_argument("output",type=pathlib.Path)
+p.add_argument('--crown-y',type=int,help='report visible structural area from this layer')
 a=p.parse_args();m=json.loads(a.model.read_text(encoding="utf-8"))
 V={tuple(r[:3]):r[3] for r in m["blocks"]}
 old_wood={tuple(p) for p in m.get("wood",[])}
@@ -41,6 +42,8 @@ def render(angle,bare=False):
  ground=[proj(x,-.01,z) for x,z in [(lo[0]-1,lo[2]-1),(hi[0]+1,lo[2]-1),(hi[0]+1,hi[2]+1),(lo[0]-1,hi[2]+1)]]
  d.polygon(ground,fill=(198,204,191))
  faces=[]
+ mask=Image.new('L',im.size)
+ md=ImageDraw.Draw(mask)
  for p,s in visible.items():
   x,y,z=p;c=color(s); n=s.split(':')[1].split('[')[0]
   # full cubes for leaves/wood, exact-ish narrower fence posts and horizontal rails for branch rendering
@@ -97,6 +100,24 @@ def render(angle,bare=False):
    bx=x-.46*dx;bz=z-.46*dz
    boxes=[(bx-(.04 if dx else .15),y+.35,bz-(.04 if dz else .15),bx+(.04 if dx else .15),y+.65,bz+(.04 if dz else .15))]
 
+  if n=='pointed_dripstone':
+   r=.245 if 'thickness=base' in s else .174
+   boxes=[(x-r,y,z-r,x+r,y+1,z+r)]
+  if n=='composter':
+   boxes=[(x-.43,y,z-.43,x+.43,y+.94,z+.43)]
+  if n.endswith('_fence_gate') and 'open=true' in s:
+   boxes=[]
+   for sign in [-1,1]:
+    # Uprights on the pair of open leaves.
+    if 'facing=east' in s or 'facing=west' in s:
+     boxes.append((x-.06,y+.25,z+sign*.38-.07,x+.06,y+1,z+sign*.38+.07))
+    else:
+     boxes.append((x+sign*.38-.07,y+.25,z-.06,x+sign*.38+.07,y+1,z+.06))
+    for y0 in [.3,.68]:
+     if 'facing=east' in s or 'facing=west' in s:
+      boxes.append((x-.37,y+y0,z+sign*.38-.07,x+.37,y+y0+.16,z+sign*.38+.07))
+     else:
+      boxes.append((x+sign*.38-.07,y+y0,z-.37,x+sign*.38+.07,y+y0+.16,z+.37))
   for x0,y0,z0,x1,y1,z1 in boxes:
    # face normal, quad vertices. draw only top and two camera-facing sides.
    fs=[((0,1,0),((x0,y1,z0),(x1,y1,z0),(x1,y1,z1),(x0,y1,z1)),1.10),
@@ -112,8 +133,16 @@ def render(angle,bare=False):
     depth=center[1]*.52-b*.88
     # draw surfaces only; full adjacent voxels obscure internal faces
     if n in ('oak_leaves','dark_oak_leaves','spruce_leaves','azalea_leaves','spruce_wood','dark_oak_wood') and add(p,(dx,dy,dz)) in visible and any(t in visible[add(p,(dx,dy,dz))] for t in ('_leaves[','_wood[')):continue
-    faces.append((depth,[proj(*t) for t in v],tint(c,sh)))
- for _,poly,c in sorted(faces,key=lambda f:f[0]):d.polygon(poly,fill=c,outline=tint(c,.89),width=1)
+    # Legacy green axis blocks must not count as visually exposed timber.
+    role=2 if p in old_wood and not n.endswith('_leaves') else 1
+    if a.crown_y is None or p[1]<a.crown_y:role=0
+    faces.append((depth,[proj(*t) for t in v],tint(c,sh),role))
+ for _,poly,c,role in sorted(faces,key=lambda f:f[0]):
+  d.polygon(poly,fill=c,outline=tint(c,.89),width=1)
+  md.polygon(poly,fill=role)
+ if a.crown_y is not None and not bare:
+  _,foliage,wood=mask.histogram()[:3]
+  print('visible structural pixels / crown pixels',wood,foliage+wood,round(100*wood/max(1,foliage+wood),2))
  return im
 ims=[render(math.radians(38)),render(math.radians(128)),render(math.radians(38),bare=True)]
 out=Image.new('RGB',(1800,600),(230,232,224));out.paste(ims[0],(0,30));out.paste(ims[1],(600,30));out.paste(ims[2],(1200,30))

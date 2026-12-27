@@ -54,7 +54,7 @@ function check(c,schema){
  return errors;
 }
 const dimensions=c=>['width','height','depth'].map(k=>Number.isFinite(c.size_m[k])?Math.max(1,Math.round(c.size_m[k]*c.scale)):null);
-const prompt=c=>'使用 MC 现实树库 Skill V2.1.0；三类专用构造用 generate.py，其他类型按树种建模；请按下面已经确认的配置制作一棵树。最新明确要求及确认字段优先于历史默认值、初始目标中已调整的值、Agent 自动补充的 constraints。constraints 只补充字段未覆盖的要求；不得按更严格的旧限制覆盖配置。若确为用户亲自提出的冲突补充要求，仅澄清该项。frozen_states=true 允许依赖冻结的材料，false 才禁用；特殊状态须实测。null 或 auto 表示授权模型按真实资料合理选择，不是零。不要自动批量生成。若参考文件名已列出，请读取本对话中的对应实际附件；缺失时不要假称已读。\n\n'+JSON.stringify(c,null,2);
+const prompt=c=>'使用 MC 现实树库 Skill V2.1.1；三类专用构造用 generate.py，其他类型按树种建模；请按下面已经确认的配置制作一棵树。最新明确要求及确认字段优先于历史默认值、初始目标中已调整的值、Agent 自动补充的 constraints。constraints 只补充字段未覆盖的要求；不得按更严格的旧限制覆盖配置。若确为用户亲自提出的冲突补充要求，仅澄清该项。frozen_states=true 允许依赖冻结的材料，false 才禁用；特殊状态须实测。null 或 auto 表示授权模型按真实资料合理选择，不是零。不要自动批量生成。若参考文件名已列出，请读取本对话中的对应实际附件；缺失时不要假称已读。\n\n'+JSON.stringify(c,null,2);
 const api={presets,presetFor,defaults,draft,check,dimensions,prompt};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TreeConfig=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

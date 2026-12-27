@@ -6,12 +6,18 @@ from validate_config import check
 
 STATES = json.loads(Path(__file__).with_name("states-4671.json").read_text())
 RISK = {
+    "pointed_dripstone": "thickness/support",
     "orange_candle": "support/update",
     "fern": "support/update",
     "big_dripleaf": "tilt/support",
 }
 PARTIAL = set(RISK) | {
+    "composter",
+    "acacia_fence_gate",
+    "spruce_fence_gate",
+    "dark_oak_fence",
     "weathered_cut_copper_slab",
+    "waxed_weathered_cut_copper_slab",
     "spruce_fence",
     "mud_brick_wall",
     "acacia_trapdoor",
@@ -30,20 +36,28 @@ def state(name, **values):
     return "minecraft:" + name + ("[" + tail + "]" if tail else "")
 
 
-def connected(points):
+def connected(points, diagonal=False):
     rest = set(points)
     rest.remove((0, 0, 0))
     q = [(0, 0, 0)]
     while q:
         x, y, z = q.pop()
-        for p in (
+        neighbours = (
             (x + 1, y, z),
             (x - 1, y, z),
             (x, y + 1, z),
             (x, y - 1, z),
             (x, y, z + 1),
             (x, y, z - 1),
-        ):
+        )
+        if diagonal:
+            neighbours = (
+                (x + i, y + j, z + k)
+                for i in (-1, 0, 1)
+                for j in (-1, 0, 1)
+                for k in (-1, 0, 1)
+            )
+        for p in neighbours:
             if p in rest:
                 rest.remove(p)
                 q.append(p)
@@ -76,7 +90,7 @@ def audit(m):
     if (
         wood != {p for p, t in tags.items() if t[0] == "skeleton"}
         or not connected(wood)
-        or not connected(cells)
+        or not connected(cells, m["architecture"] == "palm")
     ):
         raise ValueError("disconnected model or frame")
     if any(tuple(p) in cells for p in m["reserved"]):
@@ -96,8 +110,12 @@ def audit(m):
             raise ValueError("unsupported state " + s)
         if name in PARTIAL and not c["non_full_blocks"]:
             raise ValueError("non-full block disabled")
+        if name.endswith("_fence_gate") and props["in_wall"] != "false":
+            raise ValueError("forced gate connection")
         if name in RISK:
-            if not c["frozen_states"] or role != "detail":
+            if not c["frozen_states"] or role != (
+                "skeleton" if name == "pointed_dripstone" else "detail"
+            ):
                 raise ValueError("freeze-dependent state prohibited")
             risks[name] = risks.get(name, 0) + 1
         if name.endswith("_leaves") and props["persistent"] != "true":
@@ -107,9 +125,11 @@ def audit(m):
             or props.get("powered", "false") != "false"
         ):
             raise ValueError("fluid/power unsupported")
-        if name in ("spruce_fence", "mud_brick_wall") and s != state(name):
+        if name in ("spruce_fence", "dark_oak_fence", "mud_brick_wall") and s != state(
+            name
+        ):
             raise ValueError("forced connection unsupported")
-        if name in ("spruce_fence", "mud_brick_wall") and any(
+        if name in ("spruce_fence", "dark_oak_fence", "mud_brick_wall") and any(
             tuple(a + b for a, b in zip(p, v)) in cells for v in DIR.values()
         ):
             if not c["frozen_states"]:

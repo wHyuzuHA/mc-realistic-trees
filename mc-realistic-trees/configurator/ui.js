@@ -52,6 +52,9 @@ function update(){
  $('summary').textContent='单棵 ｜ '+(c.species||'待选树种')+' ｜ '+label('scene')+' ｜ '+label('season')+'\n'+label('trunk')+' ｜ '+label('density')+' ｜ '+label('precision')+'\n输出：'+c.outputs.join(' / ');
  $('summary').style.whiteSpace='pre-line';
  $('freeze_warn').textContent=c.frozen_states?'已允许依赖冻结的特殊状态；依赖项见模型 risks，须副本验证。':'已禁止特殊冻结状态；Agent 须采用稳定替代方块。';
+ if(route==='palm'&&c.non_full_blocks){
+  $('freeze_warn').textContent+=c.frozen_states?' 主干的滴水石锥需要冻结，关闭装饰也会保留。':' 主干使用两色栅栏，保留堆肥桶冠颈。';
+ }
  if(['tiered','bonsai','palm'].includes(route)&&c.frozen_states&&c.non_full_blocks&&c.decorations){
   $('freeze_warn').textContent+=' 可能使用'+({tiered:c.season==='autumn'||c.season==='auto'?'蜡烛':'蕨',bonsai:'蕨',palm:'倾斜垂滴叶'})[route]?.toString()+'。';
  }

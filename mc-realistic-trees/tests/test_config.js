@@ -57,6 +57,12 @@ async function go(){
   assert.equal(JSON.parse(el('jsonout').textContent)[param],num);
   el(param).value='-1';el(param).fire('input');el('confirm').click();assert(el('status').className.includes('error'));
  }
+ el('goal').value='枣椰树';el('parse').click();
+ el('decorations').checked=false;el('decorations').fire('input');
+ el('frozen_states').checked=true;el('frozen_states').fire('input');
+ assert(el('freeze_warn').textContent.includes('滴水石锥'));assert(!el('freeze_warn').textContent.includes('垂滴叶'));
+ el('frozen_states').checked=false;el('frozen_states').fire('input');
+ assert(el('freeze_warn').textContent.includes('两色栅栏'));
  console.log('PASS: core parser + schema + actual event handlers: input, dimension updates, confirmation, copy, download, invalidation, import and error checks.');
 }
 go().catch(e=>{console.error(e);process.exitCode=1});

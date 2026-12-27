@@ -78,7 +78,7 @@ class Tests(unittest.TestCase):
         for _, c in configs():
             m = build(c)
             pts = cells(m)
-            self.assertTrue(connected(pts))
+            self.assertTrue(connected(pts, m["architecture"] == "palm"))
             self.assertTrue(connected(map(tuple, m["wood"])))
             self.assertTrue(m["reserved"])
             self.assertFalse(set(m["reserved"]) & pts.keys())
@@ -177,6 +177,82 @@ class Tests(unittest.TestCase):
                 build(dict(c, seed=seed))
         for k in ["weeping", "fan", "natural", "spreading", "custom"]:
             self.assertRaises(ValueError, build, dict(c, architecture=k))
+
+    def test_visual_roles_and_fallback(self):
+        # Thresholds cover these three fixtures only. They detect a return to
+        # solid radial spokes, exposed pad ends or wall-sized palm trunks.
+        for folder,c in configs():
+            name=folder.name
+            on=build(c)
+            off=build(dict(c,frozen_states=False))
+            self.assertEqual(on["roles"],off["roles"])
+            self.assertEqual(on["branches"],off["branches"])
+            self.assertEqual(on["actual_size"],off["actual_size"])
+            self.assertEqual(off["actual_size"],on["target_size"])
+            self.assertEqual(audit(off),{})
+            for m in (on,off):
+                grid=cells(m)
+                roles={tuple(row[:3]):row[3] for row in m["roles"]}
+                ids={p:s[10:].split("[")[0] for p,s in grid.items()}
+                active=m["config"]["frozen_states"]
+                self.assertTrue(all(roles[p]=="canopy" or roles[p]=="detail"
+                                    for p,k in ids.items() if k.endswith("_leaves")))
+                if name=="tiered":
+                    plates=[p for p,k in ids.items() if k in ("acacia_fence_gate","acacia_trapdoor")]
+                    self.assertGreater(len(plates),4*len(m["wood"]))
+                    self.assertTrue(all("open=true" in grid[p] and roles[p]!="skeleton" for p in plates))
+                    self.assertLess(sum(k=="spruce_slab" for k in ids.values()),80)
+                    self.assertIn("acacia_fence_gate",ids.values())
+                elif name=="bonsai":
+                    self.assertGreater(list(roles.values()).count("canopy"),2*len(m["wood"]))
+                    self.assertTrue(any(x>=12 and order==1 and role=="skeleton"
+                                        for x,y,z,role,order,b in m["roles"]))
+                    self.assertGreater(sum(x>=12 and k.endswith("_leaves")
+                                           for (x,y,z),k in ids.items()),15)
+                else:
+                    self.assertNotIn("mud_brick_wall",ids.values())
+                    self.assertTrue(all(x==z==0 for x,y,z in m["wood"]))
+                    for y in range(18):
+                        s=grid[0,y,0]
+                        if active:
+                            self.assertTrue(s.startswith("minecraft:pointed_dripstone["))
+                            self.assertIn("thickness="+("middle" if y%2 else "base"),s)
+                            self.assertIn("vertical_direction=up",s)
+                        else:
+                            self.assertEqual(ids[0,y,0],"spruce_fence" if y%2 else "dark_oak_fence")
+                    self.assertTrue(all(ids[0,y,0]=="composter" for y in (18,19)))
+                    self.assertEqual(list(ids.values()).count("spruce_fence_gate"),4)
+                    self.assertLess(sum(k.endswith("_leaves") for k in ids.values()),150)
+            replacement_grid=cells(off)
+            # Check actual replacement IDs independently of the risk catalog.
+            for p,s in cells(on).items():
+                old=s[10:].split("[")[0]
+                alt=replacement_grid[p]
+                if old in ("big_dripleaf","fern"):
+                    self.assertTrue(alt.startswith("minecraft:oak_leaves[") and "persistent=true" in alt)
+                if old=="orange_candle":
+                    self.assertTrue(alt.startswith("minecraft:acacia_trapdoor[") and "open=true" in alt)
+            if name=="palm":
+                clean=build(dict(c,decorations=False))
+                self.assertIn("pointed_dripstone",clean["risks"])
+                self.assertNotIn("big_dripleaf",clean["risks"])
+                self.assertRaises(ValueError,build,dict(c,frozen_states=False,locks=["skeleton"]),on)
+                self.assertNotIn("pointed_dripstone",build(dict(c,non_full_blocks=False))["risks"])
+
+    def test_crown_projection(self):
+        # Meanings of these cut heights are documented in architecture.md.
+        for folder,c in configs():
+            y,limit={"tiered":(4,15),"bonsai":(3,27),"palm":(19,3)}[folder.name]
+            with tempfile.TemporaryDirectory() as tmp:
+                for flag in (True,False):
+                    source=Path(tmp)/"model.json"
+                    source.write_text(json.dumps(build(dict(c,frozen_states=flag))))
+                    result=subprocess.check_output([sys.executable,S/"preview_tree.py",source,
+                          Path(tmp)/"view.png","--crown-y",str(y)],text=True)
+                    values=[float(row.split()[-1]) for row in result.splitlines()
+                            if row.startswith("visible structural pixels")]
+                    self.assertEqual(len(values),2)
+                    self.assertLess(max(values),limit)
 
     def test_ui(self):
         subprocess.run(["node", ROOT / "tests/test_config.js"], check=True)

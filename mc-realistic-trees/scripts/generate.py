@@ -21,7 +21,13 @@ AUTO = {
     "date palm": "palm",
 }
 COLORS = {
+    "pointed_dripstone": [146, 106, 83],
+    "composter": [128, 83, 44],
+    "acacia_fence_gate": [186, 86, 43],
+    "spruce_fence_gate": [112, 81, 47],
+    "dark_oak_fence": [74, 50, 31],
     "weathered_cut_copper_slab": [77, 137, 110],
+    "waxed_weathered_cut_copper_slab": [77, 137, 110],
     "acacia_trapdoor": [195, 95, 45],
     "orange_terracotta": [191, 97, 40],
     "acacia_planks": [173, 88, 48],
@@ -135,8 +141,18 @@ def build(c, previous=None):
         cells[p] = (s, role, order, b)
 
     def trunk(y, ratio):
-        if partial and mode == "palm" and 0.12 < ratio < 0.91:
-            return state("mud_brick_wall")
+        if partial and mode == "palm":
+            if y >= base - 1:
+                return state("composter")
+            if c["frozen_states"]:
+                return state(
+                    "pointed_dripstone", thickness="middle" if y % 2 else "base"
+                )
+            return state("spruce_fence" if y % 2 else "dark_oak_fence")
+        if partial and mode == "tiered" and ratio > 0.62 - 0.46 * taper:
+            return state(
+                "spruce_fence" if ratio > 0.92 - 0.23 * taper else "mud_brick_wall"
+            )
         if partial and ratio > 1 - 0.57 * taper:
             return state(
                 "spruce_fence" if ratio > 1 - 0.22 * taper else "mud_brick_wall"
@@ -182,8 +198,18 @@ def build(c, previous=None):
                             else "x" if world(p)[0] != world(path[j - 1])[0] else "z"
                         ),
                     )
-                if mode == "palm" and j == len(path) - 1:
+                if mode == "palm" and not partial and j == len(path) - 1:
                     s = state("dark_oak_wood")
+            elif mode == "tiered" and (
+                level == 2 or j > max(1, rnd((len(path) - 1) * 0.36))
+            ):
+                # The distal spray is a leaf surface, not a continuous wooden spoke.
+                dx, dz = path[-1][0] - path[0][0], path[-1][2] - path[0][2]
+                leaf(p, b, dx, dz)
+                continue
+            elif mode == "bonsai" and level == 2 and j >= max(1, len(path) // 2):
+                leaf(p, b, x - path[0][0], z - path[0][2])
+                continue
             elif not partial or (
                 mode == "bonsai" and level == 1 and j < len(path) * (0.6 - 0.35 * taper)
             ):
@@ -192,8 +218,6 @@ def build(c, previous=None):
                     "dark_oak_wood" if mode == "bonsai" else "spruce_wood",
                     axis="x" if dx else "z" if dz else "y",
                 )
-            elif mode == "palm" and j > len(path) * 0.33:
-                s = state("jungle_leaves", persistent="true")
             else:
                 s = state(
                     "dark_oak_slab" if mode == "bonsai" else "spruce_slab",
@@ -201,6 +225,10 @@ def build(c, previous=None):
                         "top" if j + 1 < len(path) and path[j + 1][1] > y else "bottom"
                     ),
                 )
+            # An earlier spray may cross the base of a later branch.
+            # Give the actual support priority without overwriting other wood.
+            if p in cells and cells[p][1] == "canopy":
+                del cells[p]
             put(p, s, "skeleton", level, b)
         return b, path
 
@@ -211,13 +239,15 @@ def build(c, previous=None):
             return
         face = direction(dx, dz)
         if plates and not autumn:
-            s = state("weathered_cut_copper_slab", type="top" if b % 2 else "bottom")
+            s = state("waxed_weathered_cut_copper_slab", type="top" if b % 2 else "bottom")
+        elif plates and (b + 3 * p[0] + p[1] + 2 * p[2]) % 5 < 2:
+            s = state("acacia_fence_gate", facing=face, open="true")
         elif plates:
             s = state(
                 "acacia_trapdoor",
                 facing=face,
                 open="true",
-                half=rng.choice(["bottom", "top"]),
+                half="bottom" if (b + p[1]) % 3 else "top",
             )
         elif autumn and c["material"] == "all_blocks":
             s = state(rng.choice(["orange_terracotta", "acacia_planks"]))
@@ -239,7 +269,7 @@ def build(c, previous=None):
             f = i / count
             y = base + rnd((H - 2 - base) * f)
             start = i * val("twist", 61) * pi / 180
-            n = 4 if i == 0 else max(3, round(6 - 3 * f))
+            n = 4 if i == 0 else max(2, round(4.5 - 2.5 * f))
             for j in range(n):
                 a = start + 2 * pi * (j + rng.uniform(-0.16, 0.16)) / n
                 dx, dz = cos(a), sin(a)
@@ -248,7 +278,7 @@ def build(c, previous=None):
                 z = dz * (front if dz >= 0 else -back) * length
                 # Establish cardinal extent on staggered basal arms only.
                 if i == 0 and j < 4:
-                    x, z = [(right, 0), (0, front), (left, 0), (0, back)][j]
+                    x, z = [(right, 1), (-1, front), (left, -1), (1, back)][j]
                     dx, dz = x, z
                     a = j * pi / 2
                 rise = val("lift", 1) * rng.uniform(0.4, 1.4)
@@ -331,6 +361,15 @@ def build(c, previous=None):
     else:
         hub = (0, base, 0)
         trace([(0, 0, 0), hub], 0)
+        if partial:
+            for u, v in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+                put(
+                    (u, base, v),
+                    state("spruce_fence_gate", open="true", facing=direction(u, v)),
+                    "canopy",
+                    2,
+                    0,
+                )
         count = val("fronds", 11)
         peak = val("peak", 0.48)
         for j in range(count):
@@ -340,6 +379,8 @@ def build(c, previous=None):
             radius = rng.uniform(0.55, 0.72) if inner else 1
             x = dx * (right if dx >= 0 else -left) * radius
             z = dz * (front if dz >= 0 else -back) * radius
+            if not inner and abs(dz) > 0.84:
+                z = front if dz > 0 else back
             high = (H - 1 - base) * (1 if inner else rng.uniform(0.4, 0.72))
             drop = val("drop", 0.68) * (H - 1 - base) * (0.26 if inner else 0.72)
             controls = [hub]
@@ -351,9 +392,35 @@ def build(c, previous=None):
                     else high - drop * ((t - peak) / (1 - peak)) ** 2
                 )
                 controls.append(clip(x * t + off * t, base + h, z * t))
-            b, path = trace(controls, 1)
-            for p in path[2:-1]:
-                sprays.append((p, b, dx, dz, 1))
+            # Sample one voxel per Chebyshev step. Never fill all three
+            # cartesian intermediates of an oblique leaf with solid wood.
+            b = len(branches)
+            branches.append(
+                dict(id=b, parent=0, order=1, controls=list(map(world, controls)))
+            )
+            path = [hub]
+            for end in controls[1:]:
+                prev = path[-1]
+                n = max(abs(v - u) for u, v in zip(prev, end))
+                for step in range(1, n + 1):
+                    path.append(
+                        tuple(rnd(u + (v - u) * step / n) for u, v in zip(prev, end))
+                    )
+            for k, p in enumerate(path[1:], 1):
+                if partial and k == 1 and p[1] == base:
+                    put(
+                        p,
+                        state(
+                            "spruce_fence_gate", open="true", facing=direction(dx, dz)
+                        ),
+                        "canopy",
+                        2,
+                        b,
+                    )
+                else:
+                    leaf(p, b, dx, dz)
+                if k % 2 == 0 and k < len(path) - 1:
+                    sprays.append((p, b, dx, dz, 1))
 
     # Explicit masks exclude foliage, after centreline placement and before sampling.
     def gap(p):
@@ -365,7 +432,8 @@ def build(c, previous=None):
             return hypot(x, z) > 1.5 and 0.14 < f % 1 < 0.14 + 0.58 * void
         if mode == "bonsai":
             return (
-                x > right * 0.2 and abs(y - base - (H - base) * 0.34) < 0.5 + void * 1.5
+                right * 0.2 < x < right * 0.69
+                and abs(y - base - (H - base) * 0.34) < 0.5 + void * 1.5
             )
         from math import atan2
 
@@ -374,6 +442,17 @@ def build(c, previous=None):
             and abs(((atan2(z, x) * count / (2 * pi)) % 1) - 0.5) < void * 0.34
         )
 
+    if mode == "bonsai":
+        # Cap the distal wood, retaining the open underside of the main arm.
+        for (x, y, z), (_, role, order, b) in list(cells.items()):
+            if (
+                role == "skeleton"
+                and order
+                and (order == 2 or x >= right * 0.7 or x <= left * 0.65)
+            ):
+                target = clip(x, y + 1, z)
+                if not gap(target):
+                    leaf(target, b, x, z)
     for p, b, dx, dz, layers in sprays:
         x, y, z = p
         sides = [(1, 0), (-1, 0), (0, 1), (0, -1)]
@@ -390,7 +469,7 @@ def build(c, previous=None):
                     continue
                 if h and (target[0], target[1] - 1, target[2]) not in cells:
                     continue
-                prob = chance * (0.68 if mode == "tiered" else 0.84)
+                prob = chance * {"tiered": 1.19, "bonsai": 1.08, "palm": 0.38}[mode]
                 if rng.random() < prob:
                     leaf(target, b, dx, dz)
     # Decorative stream is independent: toggling it cannot perturb structure.
@@ -402,7 +481,7 @@ def build(c, previous=None):
                 or y >= H - 1
                 or p in cells
                 or gap(p)
-                or rng.random() > 0.22
+                or rng.random() > (0.14 if mode == "tiered" else 0.22)
             ):
                 continue
             if c["frozen_states"]:
@@ -426,7 +505,11 @@ def build(c, previous=None):
     # to horizontal neighbours. A wood post survives without a frozen junction.
     if not c["frozen_states"]:
         for (x, y, z), (s, r, o, b) in list(cells.items()):
-            if s in (state("mud_brick_wall"), state("spruce_fence")) and any(
+            if s in (
+                state("mud_brick_wall"),
+                state("spruce_fence"),
+                state("dark_oak_fence"),
+            ) and any(
                 (x + dx, y, z + dz) in cells
                 for dx, dz in [(1, 0), (-1, 0), (0, 1), (0, -1)]
             ):
