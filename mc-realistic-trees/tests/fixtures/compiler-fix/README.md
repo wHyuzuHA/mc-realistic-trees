@@ -1,0 +1,1 @@
+Exact model snapshots from compiler-fix (before color assignment), solely for reproducing the 1170/615 run-length regression. Not loaded by the generator, configurator or palette. The original scripts are not distributed here.

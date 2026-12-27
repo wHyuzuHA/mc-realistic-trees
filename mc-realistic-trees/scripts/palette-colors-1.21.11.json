@@ -1,0 +1,1240 @@
+{
+  "source": "Minecraft Java 1.21.11 client SHA1 ba2df812c2d12e0219c489c4cd9a5e1f0760f5bd; average opaque pixels of side/block textures (not shader output); green tints estimated",
+  "roles": {
+    "wood": {
+      "spruce_wood": {
+        "rgb": [
+          59,
+          38,
+          17
+        ],
+        "category": "wood",
+        "texture": "spruce_log"
+      },
+      "stripped_spruce_wood": {
+        "rgb": [
+          116,
+          90,
+          52
+        ],
+        "category": "wood",
+        "texture": "stripped_spruce_log"
+      },
+      "dark_oak_wood": {
+        "rgb": [
+          60,
+          47,
+          26
+        ],
+        "category": "wood",
+        "texture": "dark_oak_log"
+      },
+      "stripped_dark_oak_wood": {
+        "rgb": [
+          73,
+          57,
+          36
+        ],
+        "category": "wood",
+        "texture": "stripped_dark_oak_log"
+      },
+      "oak_wood": {
+        "rgb": [
+          109,
+          85,
+          51
+        ],
+        "category": "wood",
+        "texture": "oak_log"
+      },
+      "stripped_oak_wood": {
+        "rgb": [
+          177,
+          144,
+          86
+        ],
+        "category": "wood",
+        "texture": "stripped_oak_log"
+      },
+      "birch_wood": {
+        "rgb": [
+          217,
+          215,
+          210
+        ],
+        "category": "wood",
+        "texture": "birch_log"
+      },
+      "stripped_birch_wood": {
+        "rgb": [
+          197,
+          176,
+          118
+        ],
+        "category": "wood",
+        "texture": "stripped_birch_log"
+      },
+      "jungle_wood": {
+        "rgb": [
+          85,
+          68,
+          25
+        ],
+        "category": "wood",
+        "texture": "jungle_log"
+      },
+      "stripped_jungle_wood": {
+        "rgb": [
+          171,
+          133,
+          85
+        ],
+        "category": "wood",
+        "texture": "stripped_jungle_log"
+      },
+      "acacia_wood": {
+        "rgb": [
+          103,
+          97,
+          87
+        ],
+        "category": "wood",
+        "texture": "acacia_log"
+      },
+      "stripped_acacia_wood": {
+        "rgb": [
+          175,
+          93,
+          60
+        ],
+        "category": "wood",
+        "texture": "stripped_acacia_log"
+      },
+      "mangrove_wood": {
+        "rgb": [
+          84,
+          67,
+          41
+        ],
+        "category": "wood",
+        "texture": "mangrove_log"
+      },
+      "stripped_mangrove_wood": {
+        "rgb": [
+          120,
+          54,
+          48
+        ],
+        "category": "wood",
+        "texture": "stripped_mangrove_log"
+      },
+      "pale_oak_wood": {
+        "rgb": [
+          88,
+          78,
+          75
+        ],
+        "category": "wood",
+        "texture": "pale_oak_log"
+      },
+      "stripped_pale_oak_wood": {
+        "rgb": [
+          246,
+          238,
+          237
+        ],
+        "category": "wood",
+        "texture": "stripped_pale_oak_log"
+      },
+      "cherry_wood": {
+        "rgb": [
+          55,
+          33,
+          44
+        ],
+        "category": "wood",
+        "texture": "cherry_log"
+      },
+      "stripped_cherry_wood": {
+        "rgb": [
+          215,
+          145,
+          149
+        ],
+        "category": "wood",
+        "texture": "stripped_cherry_log"
+      }
+    },
+    "slab": {
+      "spruce_slab": {
+        "rgb": [
+          115,
+          85,
+          49
+        ],
+        "category": "wood",
+        "texture": "spruce_planks"
+      },
+      "dark_oak_slab": {
+        "rgb": [
+          67,
+          43,
+          20
+        ],
+        "category": "wood",
+        "texture": "dark_oak_planks"
+      },
+      "oak_slab": {
+        "rgb": [
+          162,
+          131,
+          79
+        ],
+        "category": "wood",
+        "texture": "oak_planks"
+      },
+      "birch_slab": {
+        "rgb": [
+          192,
+          175,
+          121
+        ],
+        "category": "wood",
+        "texture": "birch_planks"
+      },
+      "jungle_slab": {
+        "rgb": [
+          160,
+          115,
+          81
+        ],
+        "category": "wood",
+        "texture": "jungle_planks"
+      },
+      "acacia_slab": {
+        "rgb": [
+          168,
+          90,
+          50
+        ],
+        "category": "wood",
+        "texture": "acacia_planks"
+      },
+      "mangrove_slab": {
+        "rgb": [
+          118,
+          54,
+          49
+        ],
+        "category": "wood",
+        "texture": "mangrove_planks"
+      },
+      "pale_oak_slab": {
+        "rgb": [
+          228,
+          218,
+          216
+        ],
+        "category": "wood",
+        "texture": "pale_oak_planks"
+      },
+      "cherry_slab": {
+        "rgb": [
+          227,
+          179,
+          173
+        ],
+        "category": "wood",
+        "texture": "cherry_planks"
+      },
+      "bamboo_slab": {
+        "rgb": [
+          193,
+          173,
+          80
+        ],
+        "category": "wood",
+        "texture": "bamboo_planks"
+      },
+      "mud_brick_slab": {
+        "rgb": [
+          137,
+          104,
+          79
+        ],
+        "category": "mineral",
+        "texture": "mud_bricks"
+      },
+      "nether_brick_slab": {
+        "rgb": [
+          44,
+          22,
+          26
+        ],
+        "category": "mineral",
+        "texture": "nether_bricks"
+      },
+      "red_nether_brick_slab": {
+        "rgb": [
+          70,
+          7,
+          9
+        ],
+        "category": "mineral",
+        "texture": "red_nether_bricks"
+      },
+      "brick_slab": {
+        "rgb": [
+          151,
+          98,
+          83
+        ],
+        "category": "mineral",
+        "texture": "bricks"
+      },
+      "cobbled_deepslate_slab": {
+        "rgb": [
+          77,
+          77,
+          81
+        ],
+        "category": "mineral",
+        "texture": "cobbled_deepslate"
+      },
+      "deepslate_brick_slab": {
+        "rgb": [
+          71,
+          71,
+          71
+        ],
+        "category": "mineral",
+        "texture": "deepslate_bricks"
+      },
+      "andesite_slab": {
+        "rgb": [
+          136,
+          136,
+          137
+        ],
+        "category": "mineral",
+        "texture": "andesite"
+      },
+      "sandstone_slab": {
+        "rgb": [
+          216,
+          203,
+          156
+        ],
+        "category": "mineral",
+        "texture": "sandstone"
+      },
+      "red_sandstone_slab": {
+        "rgb": [
+          187,
+          99,
+          29
+        ],
+        "category": "mineral",
+        "texture": "red_sandstone"
+      },
+      "stone_brick_slab": {
+        "rgb": [
+          122,
+          122,
+          122
+        ],
+        "category": "mineral",
+        "texture": "stone_bricks"
+      },
+      "tuff_slab": {
+        "rgb": [
+          108,
+          109,
+          103
+        ],
+        "category": "mineral",
+        "texture": "tuff"
+      },
+      "waxed_cut_copper_slab": {
+        "rgb": [
+          191,
+          107,
+          81
+        ],
+        "category": "metal",
+        "texture": "cut_copper"
+      },
+      "waxed_exposed_cut_copper_slab": {
+        "rgb": [
+          155,
+          122,
+          101
+        ],
+        "category": "metal",
+        "texture": "exposed_cut_copper"
+      },
+      "waxed_weathered_cut_copper_slab": {
+        "rgb": [
+          109,
+          145,
+          108
+        ],
+        "category": "metal",
+        "texture": "weathered_cut_copper"
+      },
+      "waxed_oxidized_cut_copper_slab": {
+        "rgb": [
+          80,
+          154,
+          126
+        ],
+        "category": "metal",
+        "texture": "oxidized_cut_copper"
+      }
+    },
+    "stairs": {
+      "spruce_stairs": {
+        "rgb": [
+          115,
+          85,
+          49
+        ],
+        "category": "wood",
+        "texture": "spruce_planks"
+      },
+      "dark_oak_stairs": {
+        "rgb": [
+          67,
+          43,
+          20
+        ],
+        "category": "wood",
+        "texture": "dark_oak_planks"
+      },
+      "oak_stairs": {
+        "rgb": [
+          162,
+          131,
+          79
+        ],
+        "category": "wood",
+        "texture": "oak_planks"
+      },
+      "birch_stairs": {
+        "rgb": [
+          192,
+          175,
+          121
+        ],
+        "category": "wood",
+        "texture": "birch_planks"
+      },
+      "jungle_stairs": {
+        "rgb": [
+          160,
+          115,
+          81
+        ],
+        "category": "wood",
+        "texture": "jungle_planks"
+      },
+      "acacia_stairs": {
+        "rgb": [
+          168,
+          90,
+          50
+        ],
+        "category": "wood",
+        "texture": "acacia_planks"
+      },
+      "mangrove_stairs": {
+        "rgb": [
+          118,
+          54,
+          49
+        ],
+        "category": "wood",
+        "texture": "mangrove_planks"
+      },
+      "pale_oak_stairs": {
+        "rgb": [
+          228,
+          218,
+          216
+        ],
+        "category": "wood",
+        "texture": "pale_oak_planks"
+      },
+      "cherry_stairs": {
+        "rgb": [
+          227,
+          179,
+          173
+        ],
+        "category": "wood",
+        "texture": "cherry_planks"
+      },
+      "bamboo_stairs": {
+        "rgb": [
+          193,
+          173,
+          80
+        ],
+        "category": "wood",
+        "texture": "bamboo_planks"
+      },
+      "mud_brick_stairs": {
+        "rgb": [
+          137,
+          104,
+          79
+        ],
+        "category": "mineral",
+        "texture": "mud_bricks"
+      },
+      "nether_brick_stairs": {
+        "rgb": [
+          44,
+          22,
+          26
+        ],
+        "category": "mineral",
+        "texture": "nether_bricks"
+      },
+      "red_nether_brick_stairs": {
+        "rgb": [
+          70,
+          7,
+          9
+        ],
+        "category": "mineral",
+        "texture": "red_nether_bricks"
+      },
+      "brick_stairs": {
+        "rgb": [
+          151,
+          98,
+          83
+        ],
+        "category": "mineral",
+        "texture": "bricks"
+      },
+      "cobbled_deepslate_stairs": {
+        "rgb": [
+          77,
+          77,
+          81
+        ],
+        "category": "mineral",
+        "texture": "cobbled_deepslate"
+      },
+      "deepslate_brick_stairs": {
+        "rgb": [
+          71,
+          71,
+          71
+        ],
+        "category": "mineral",
+        "texture": "deepslate_bricks"
+      },
+      "andesite_stairs": {
+        "rgb": [
+          136,
+          136,
+          137
+        ],
+        "category": "mineral",
+        "texture": "andesite"
+      },
+      "sandstone_stairs": {
+        "rgb": [
+          216,
+          203,
+          156
+        ],
+        "category": "mineral",
+        "texture": "sandstone"
+      },
+      "red_sandstone_stairs": {
+        "rgb": [
+          187,
+          99,
+          29
+        ],
+        "category": "mineral",
+        "texture": "red_sandstone"
+      },
+      "stone_brick_stairs": {
+        "rgb": [
+          122,
+          122,
+          122
+        ],
+        "category": "mineral",
+        "texture": "stone_bricks"
+      },
+      "tuff_stairs": {
+        "rgb": [
+          108,
+          109,
+          103
+        ],
+        "category": "mineral",
+        "texture": "tuff"
+      }
+    },
+    "fence": {
+      "spruce_fence": {
+        "rgb": [
+          115,
+          85,
+          49
+        ],
+        "category": "wood",
+        "texture": "spruce_planks"
+      },
+      "dark_oak_fence": {
+        "rgb": [
+          67,
+          43,
+          20
+        ],
+        "category": "wood",
+        "texture": "dark_oak_planks"
+      },
+      "oak_fence": {
+        "rgb": [
+          162,
+          131,
+          79
+        ],
+        "category": "wood",
+        "texture": "oak_planks"
+      },
+      "birch_fence": {
+        "rgb": [
+          192,
+          175,
+          121
+        ],
+        "category": "wood",
+        "texture": "birch_planks"
+      },
+      "jungle_fence": {
+        "rgb": [
+          160,
+          115,
+          81
+        ],
+        "category": "wood",
+        "texture": "jungle_planks"
+      },
+      "acacia_fence": {
+        "rgb": [
+          168,
+          90,
+          50
+        ],
+        "category": "wood",
+        "texture": "acacia_planks"
+      },
+      "mangrove_fence": {
+        "rgb": [
+          118,
+          54,
+          49
+        ],
+        "category": "wood",
+        "texture": "mangrove_planks"
+      },
+      "pale_oak_fence": {
+        "rgb": [
+          228,
+          218,
+          216
+        ],
+        "category": "wood",
+        "texture": "pale_oak_planks"
+      },
+      "cherry_fence": {
+        "rgb": [
+          227,
+          179,
+          173
+        ],
+        "category": "wood",
+        "texture": "cherry_planks"
+      },
+      "bamboo_fence": {
+        "rgb": [
+          193,
+          173,
+          80
+        ],
+        "category": "wood",
+        "texture": "bamboo_planks"
+      }
+    },
+    "gate": {
+      "spruce_fence_gate": {
+        "rgb": [
+          115,
+          85,
+          49
+        ],
+        "category": "wood",
+        "texture": "spruce_planks"
+      },
+      "dark_oak_fence_gate": {
+        "rgb": [
+          67,
+          43,
+          20
+        ],
+        "category": "wood",
+        "texture": "dark_oak_planks"
+      },
+      "oak_fence_gate": {
+        "rgb": [
+          162,
+          131,
+          79
+        ],
+        "category": "wood",
+        "texture": "oak_planks"
+      },
+      "birch_fence_gate": {
+        "rgb": [
+          192,
+          175,
+          121
+        ],
+        "category": "wood",
+        "texture": "birch_planks"
+      },
+      "jungle_fence_gate": {
+        "rgb": [
+          160,
+          115,
+          81
+        ],
+        "category": "wood",
+        "texture": "jungle_planks"
+      },
+      "acacia_fence_gate": {
+        "rgb": [
+          168,
+          90,
+          50
+        ],
+        "category": "wood",
+        "texture": "acacia_planks"
+      },
+      "mangrove_fence_gate": {
+        "rgb": [
+          118,
+          54,
+          49
+        ],
+        "category": "wood",
+        "texture": "mangrove_planks"
+      },
+      "pale_oak_fence_gate": {
+        "rgb": [
+          228,
+          218,
+          216
+        ],
+        "category": "wood",
+        "texture": "pale_oak_planks"
+      },
+      "cherry_fence_gate": {
+        "rgb": [
+          227,
+          179,
+          173
+        ],
+        "category": "wood",
+        "texture": "cherry_planks"
+      },
+      "bamboo_fence_gate": {
+        "rgb": [
+          193,
+          173,
+          80
+        ],
+        "category": "wood",
+        "texture": "bamboo_planks"
+      }
+    },
+    "trapdoor": {
+      "spruce_trapdoor": {
+        "rgb": [
+          104,
+          79,
+          48
+        ],
+        "category": "wood",
+        "texture": "spruce_trapdoor"
+      },
+      "dark_oak_trapdoor": {
+        "rgb": [
+          75,
+          50,
+          23
+        ],
+        "category": "wood",
+        "texture": "dark_oak_trapdoor"
+      },
+      "oak_trapdoor": {
+        "rgb": [
+          125,
+          99,
+          57
+        ],
+        "category": "wood",
+        "texture": "oak_trapdoor"
+      },
+      "birch_trapdoor": {
+        "rgb": [
+          207,
+          194,
+          157
+        ],
+        "category": "wood",
+        "texture": "birch_trapdoor"
+      },
+      "jungle_trapdoor": {
+        "rgb": [
+          153,
+          110,
+          77
+        ],
+        "category": "wood",
+        "texture": "jungle_trapdoor"
+      },
+      "acacia_trapdoor": {
+        "rgb": [
+          157,
+          87,
+          51
+        ],
+        "category": "wood",
+        "texture": "acacia_trapdoor"
+      },
+      "mangrove_trapdoor": {
+        "rgb": [
+          111,
+          47,
+          42
+        ],
+        "category": "wood",
+        "texture": "mangrove_trapdoor"
+      },
+      "pale_oak_trapdoor": {
+        "rgb": [
+          230,
+          220,
+          219
+        ],
+        "category": "wood",
+        "texture": "pale_oak_trapdoor"
+      },
+      "cherry_trapdoor": {
+        "rgb": [
+          226,
+          179,
+          172
+        ],
+        "category": "wood",
+        "texture": "cherry_trapdoor"
+      },
+      "bamboo_trapdoor": {
+        "rgb": [
+          199,
+          179,
+          85
+        ],
+        "category": "wood",
+        "texture": "bamboo_trapdoor"
+      },
+      "waxed_copper_trapdoor": {
+        "rgb": [
+          191,
+          106,
+          80
+        ],
+        "category": "metal",
+        "texture": "copper_trapdoor"
+      },
+      "waxed_exposed_copper_trapdoor": {
+        "rgb": [
+          161,
+          125,
+          105
+        ],
+        "category": "metal",
+        "texture": "exposed_copper_trapdoor"
+      },
+      "waxed_weathered_copper_trapdoor": {
+        "rgb": [
+          109,
+          153,
+          110
+        ],
+        "category": "metal",
+        "texture": "weathered_copper_trapdoor"
+      },
+      "waxed_oxidized_copper_trapdoor": {
+        "rgb": [
+          84,
+          161,
+          132
+        ],
+        "category": "metal",
+        "texture": "oxidized_copper_trapdoor"
+      }
+    },
+    "full_canopy": {
+      "spruce_planks": {
+        "rgb": [
+          115,
+          85,
+          49
+        ],
+        "category": "wood",
+        "texture": "spruce_planks"
+      },
+      "dark_oak_planks": {
+        "rgb": [
+          67,
+          43,
+          20
+        ],
+        "category": "wood",
+        "texture": "dark_oak_planks"
+      },
+      "oak_planks": {
+        "rgb": [
+          162,
+          131,
+          79
+        ],
+        "category": "wood",
+        "texture": "oak_planks"
+      },
+      "birch_planks": {
+        "rgb": [
+          192,
+          175,
+          121
+        ],
+        "category": "wood",
+        "texture": "birch_planks"
+      },
+      "jungle_planks": {
+        "rgb": [
+          160,
+          115,
+          81
+        ],
+        "category": "wood",
+        "texture": "jungle_planks"
+      },
+      "acacia_planks": {
+        "rgb": [
+          168,
+          90,
+          50
+        ],
+        "category": "wood",
+        "texture": "acacia_planks"
+      },
+      "mangrove_planks": {
+        "rgb": [
+          118,
+          54,
+          49
+        ],
+        "category": "wood",
+        "texture": "mangrove_planks"
+      },
+      "pale_oak_planks": {
+        "rgb": [
+          228,
+          218,
+          216
+        ],
+        "category": "wood",
+        "texture": "pale_oak_planks"
+      },
+      "cherry_planks": {
+        "rgb": [
+          227,
+          179,
+          173
+        ],
+        "category": "wood",
+        "texture": "cherry_planks"
+      },
+      "bamboo_planks": {
+        "rgb": [
+          193,
+          173,
+          80
+        ],
+        "category": "wood",
+        "texture": "bamboo_planks"
+      },
+      "orange_terracotta": {
+        "rgb": [
+          162,
+          84,
+          38
+        ],
+        "category": "mineral",
+        "texture": "orange_terracotta"
+      },
+      "yellow_terracotta": {
+        "rgb": [
+          186,
+          133,
+          35
+        ],
+        "category": "mineral",
+        "texture": "yellow_terracotta"
+      },
+      "red_terracotta": {
+        "rgb": [
+          143,
+          61,
+          47
+        ],
+        "category": "mineral",
+        "texture": "red_terracotta"
+      },
+      "brown_terracotta": {
+        "rgb": [
+          77,
+          51,
+          36
+        ],
+        "category": "mineral",
+        "texture": "brown_terracotta"
+      },
+      "green_terracotta": {
+        "rgb": [
+          76,
+          83,
+          42
+        ],
+        "category": "mineral",
+        "texture": "green_terracotta"
+      },
+      "lime_terracotta": {
+        "rgb": [
+          104,
+          118,
+          53
+        ],
+        "category": "mineral",
+        "texture": "lime_terracotta"
+      },
+      "white_terracotta": {
+        "rgb": [
+          210,
+          178,
+          161
+        ],
+        "category": "mineral",
+        "texture": "white_terracotta"
+      },
+      "light_gray_terracotta": {
+        "rgb": [
+          135,
+          107,
+          98
+        ],
+        "category": "mineral",
+        "texture": "light_gray_terracotta"
+      }
+    },
+    "wall": {
+      "mud_brick_wall": {
+        "rgb": [
+          137,
+          104,
+          79
+        ],
+        "category": "mineral",
+        "texture": "mud_bricks"
+      },
+      "nether_brick_wall": {
+        "rgb": [
+          44,
+          22,
+          26
+        ],
+        "category": "mineral",
+        "texture": "nether_bricks"
+      },
+      "red_nether_brick_wall": {
+        "rgb": [
+          70,
+          7,
+          9
+        ],
+        "category": "mineral",
+        "texture": "red_nether_bricks"
+      },
+      "brick_wall": {
+        "rgb": [
+          151,
+          98,
+          83
+        ],
+        "category": "mineral",
+        "texture": "bricks"
+      },
+      "cobbled_deepslate_wall": {
+        "rgb": [
+          77,
+          77,
+          81
+        ],
+        "category": "mineral",
+        "texture": "cobbled_deepslate"
+      },
+      "deepslate_brick_wall": {
+        "rgb": [
+          71,
+          71,
+          71
+        ],
+        "category": "mineral",
+        "texture": "deepslate_bricks"
+      },
+      "andesite_wall": {
+        "rgb": [
+          136,
+          136,
+          137
+        ],
+        "category": "mineral",
+        "texture": "andesite"
+      },
+      "sandstone_wall": {
+        "rgb": [
+          216,
+          203,
+          156
+        ],
+        "category": "mineral",
+        "texture": "sandstone"
+      },
+      "red_sandstone_wall": {
+        "rgb": [
+          187,
+          99,
+          29
+        ],
+        "category": "mineral",
+        "texture": "red_sandstone"
+      },
+      "stone_brick_wall": {
+        "rgb": [
+          122,
+          122,
+          122
+        ],
+        "category": "mineral",
+        "texture": "stone_bricks"
+      },
+      "tuff_wall": {
+        "rgb": [
+          108,
+          109,
+          103
+        ],
+        "category": "mineral",
+        "texture": "tuff"
+      }
+    },
+    "green": {
+      "oak_leaves": {
+        "rgb": [
+          76,
+          111,
+          44
+        ],
+        "category": "vegetation",
+        "texture": "biome-dependent estimate"
+      },
+      "spruce_leaves": {
+        "rgb": [
+          56,
+          91,
+          64
+        ],
+        "category": "vegetation",
+        "texture": "biome-dependent estimate"
+      },
+      "birch_leaves": {
+        "rgb": [
+          111,
+          143,
+          70
+        ],
+        "category": "vegetation",
+        "texture": "biome-dependent estimate"
+      },
+      "jungle_leaves": {
+        "rgb": [
+          66,
+          116,
+          38
+        ],
+        "category": "vegetation",
+        "texture": "biome-dependent estimate"
+      },
+      "azalea_leaves": {
+        "rgb": [
+          100,
+          131,
+          42
+        ],
+        "category": "vegetation",
+        "texture": "biome-dependent estimate"
+      },
+      "moss_block": {
+        "rgb": [
+          94,
+          125,
+          50
+        ],
+        "category": "vegetation",
+        "texture": "biome-dependent estimate"
+      }
+    },
+    "fixed": {
+      "composter": {
+        "rgb": [
+          112,
+          70,
+          32
+        ],
+        "category": "wood",
+        "texture": "composter_side"
+      },
+      "pointed_dripstone": {
+        "rgb": [
+          129,
+          103,
+          90
+        ],
+        "category": "mineral",
+        "texture": "pointed_dripstone_up_base"
+      }
+    }
+  }
+}

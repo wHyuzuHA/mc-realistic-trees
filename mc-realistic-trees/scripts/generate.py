@@ -1,15 +1,18 @@
-"""Three original, seed-driven architecture studies. Coordinates are rooted at ground + 1."""
+"""Original, seed-driven architecture studies. Coordinates are rooted at ground + 1."""
 
 import argparse, json, random, subprocess, sys, tempfile
 from math import sin, cos, pi, floor, hypot
 from pathlib import Path
 from shutil import copyfile
-from policy import audit, state
+from sections import curve,fit,shoulders,limb,edge
+from policy import audit, state, stable_posts
 from validate_config import check, dimensions
+from palette import assign, foliage_tone, WARM
 
 HERE = Path(__file__).resolve().parent
-DEFAULTS = {"tiered": (13, 28, 13), "bonsai": (25, 13, 11), "palm": (15, 27, 13)}
+ARCHITECTURES = {"weeping", "tiered", "bonsai", "palm"}
 AUTO = {
+    "垂柳":"weeping","柳树":"weeping","weeping willow":"weeping",
     "水杉": "tiered",
     "metasequoia": "tiered",
     "dawn redwood": "tiered",
@@ -21,6 +24,8 @@ AUTO = {
     "date palm": "palm",
 }
 COLORS = {
+    "dark_oak_trapdoor":[78,50,31],
+    "dark_oak_fence_gate":[78,53,34],"dark_oak_stairs":[81,55,36],
     "pointed_dripstone": [146, 106, 83],
     "composter": [128, 83, 44],
     "acacia_fence_gate": [186, 86, 43],
@@ -45,14 +50,15 @@ def rnd(x):
     return floor(x + 0.5)
 
 
-def build(c, previous=None):
+def build(c, previous=None, *, diagonal=True):
     errors = check(c)
     if errors or c["status"] != "confirmed":
         raise ValueError(errors or "confirm first")
     mode = c.get("architecture", "auto")
     if mode == "auto":
         mode = AUTO.get(c["species"].strip().lower())
-    if mode not in DEFAULTS:
+        if mode is None and c.get('shape')=='weeping':mode='weeping'
+    if mode not in ARCHITECTURES:
         raise ValueError(
             "Use the species-specific Skill workflow for this architecture"
         )
@@ -71,9 +77,9 @@ def build(c, previous=None):
     seed = val("seed", 21001)
     rng = random.Random(seed)
     turn = ["south", "west", "north", "east"].index(val("view", "south"))
-    W, H, D = [
-        a or rnd(b * c["scale"] / 1.25) for a, b in zip(dimensions(c), DEFAULTS[mode])
-    ]
+    W, H, D = dimensions(c)
+    if None in (W,H,D):
+        raise ValueError("Resolve current specimen height, width and depth from research; no historical example dimensions are used.")
     # Dimensions are world X/Y/Z. Local +u is right as seen from the south.
     if turn % 2:
         W, D = D, W
@@ -107,12 +113,12 @@ def build(c, previous=None):
     void = val("voids", 0.48)
     taper = val("taper", 0.6 if c["trunk"] == "simple" else 0.75)
     partial = c["non_full_blocks"]
-    autumn = mode == "tiered" and c["season"] in ("auto", "autumn")
+    autumn = foliage_tone(c) in WARM and c["material"] == "all_blocks"
     plates = (
         partial
         and val(
             "geometry",
-            "plates" if autumn and c["material"] == "all_blocks" else "foliage",
+            "plates" if mode == "tiered" and autumn else "foliage",
         )
         == "plates"
     )
@@ -125,7 +131,7 @@ def build(c, previous=None):
     base = (
         rnd(base * c["scale"])
         if base is not None
-        else rnd(H * {"tiered": 0.16, "bonsai": 0.24, "palm": val("neck", 0.69)}[mode])
+        else rnd(H * {"weeping": .24, "tiered": 0.16, "bonsai": 0.24, "palm": val("neck", 0.69)}[mode])
     )
     if base > H - 5 and c["size_m"]["clear_trunk"] is None and c.get("neck") is None:
         base = H - 5
@@ -134,6 +140,7 @@ def build(c, previous=None):
     cells = {}
     reserve = set()
     branches = []
+    joints = set()
 
     def put(p, s, role, order, b):
         if p in reserve or p in cells:
@@ -164,18 +171,9 @@ def build(c, previous=None):
         )
 
     def trace(points, level, parent=0):
-        # Digital centreline, filling one face at a time even on steep bends.
-        path = [points[0]]
-        for end in points[1:]:
-            start = path[-1]
-            delta = [b - a for a, b in zip(start, end)]
-            n = max(map(abs, delta))
-            for j in range(1, n + 1):
-                for i in sorted(range(3), key=lambda i: -abs(delta[i])):
-                    a = list(path[-1])
-                    a[i] = rnd(start[i] + j * delta[i] / n)
-                    if tuple(a) != path[-1]:
-                        path.append(tuple(a))
+        path=curve(points)
+        if mode=='bonsai' and level:
+            proposal=list(limb(points,level,partial,taper=taper))
         b = len(branches)
         branches.append(
             dict(
@@ -210,9 +208,12 @@ def build(c, previous=None):
             elif mode == "bonsai" and level == 2 and j >= max(1, len(path) // 2):
                 leaf(p, b, x - path[0][0], z - path[0][2])
                 continue
-            elif not partial or (
-                mode == "bonsai" and level == 1 and j < len(path) * (0.6 - 0.35 * taper)
-            ):
+            elif mode=="bonsai":
+                s=proposal[j][1]
+                if "_wood[" in s:
+                    dx,_,dz=world((x-path[max(0,j-1)][0],0,z-path[max(0,j-1)][2]))
+                    s=state("dark_oak_wood",axis="x" if dx else "z" if dz else "y")
+            elif not partial:
                 dx, _, dz = world((x - path[j - 1][0], 0, z - path[j - 1][2]))
                 s = state(
                     "dark_oak_wood" if mode == "bonsai" else "spruce_wood",
@@ -230,6 +231,8 @@ def build(c, previous=None):
             if p in cells and cells[p][1] == "canopy":
                 del cells[p]
             put(p, s, "skeleton", level, b)
+            if j:
+                joints.add(edge(path[j-1],p))
         return b, path
 
     sprays = []
@@ -260,7 +263,11 @@ def build(c, previous=None):
             s = state(k, persistent="true")
         put(p, s, "canopy", 3, b)
 
-    if mode == "tiered":
+    if mode=="weeping":
+        from weeping import build_weeping
+        cells,joints,branches,reserve=build_weeping(
+            c,seed,(left,right,back,front,H),base,taper,chance,void,clip,world,direction)
+    elif mode == "tiered":
         trace([(0, 0, 0), (0, H - 1, 0)], 0)
         count = val("tiers", max(3, round((H - base) / 3)))
         if count > H - base - 1:
@@ -372,6 +379,13 @@ def build(c, previous=None):
                 )
         count = val("fronds", 11)
         peak = val("peak", 0.48)
+        # Assign distinct outer axes to the four horizontal bounds.
+        outer=[j for j in range(count) if j%3!=2]
+        anchors={}
+        for side in range(4):
+            pick=max(outer,key=lambda j:cos(j*2*pi/count-side*pi/2))
+            anchors[pick]=side
+            outer.remove(pick)
         for j in range(count):
             a = (j * 2 * pi / count) + rng.uniform(-0.09, 0.09)
             dx, dz = cos(a), sin(a)
@@ -391,7 +405,12 @@ def build(c, previous=None):
                     if t <= peak
                     else high - drop * ((t - peak) / (1 - peak)) ** 2
                 )
-                controls.append(clip(x * t + off * t, base + h, z * t))
+                tip=clip(x*t+off*t,base+h,z*t)
+                if step==9 and j in anchors:
+                    side=anchors[j]
+                    tip=(right if side==0 else left if side==2 else tip[0],
+                         tip[1],front if side==1 else back if side==3 else tip[2])
+                controls.append(tip)
             # Sample one voxel per Chebyshev step. Never fill all three
             # cartesian intermediates of an oblique leaf with solid wood.
             b = len(branches)
@@ -419,6 +438,14 @@ def build(c, previous=None):
                     )
                 else:
                     leaf(p, b, dx, dz)
+                if k==len(path)-1 and not inner and len(path)>3:
+                    # Thicken just one inner leaflet next to the drooping tip.
+                    u,v=((0,1) if abs(dx)>abs(dz) else (1,0))
+                    sign=1 if j%2 else -1
+                    x0,y0,z0=path[-2]
+                    fringe=clip(x0+sign*u,y0,z0+sign*v)
+                    if hypot(fringe[0],fringe[2])>1 and chance>.3:
+                        leaf(fringe,b,dx,dz)
                 if k % 2 == 0 and k < len(path) - 1:
                     sprays.append((p, b, dx, dz, 1))
 
@@ -473,7 +500,7 @@ def build(c, previous=None):
                 if rng.random() < prob:
                     leaf(target, b, dx, dz)
     # Decorative stream is independent: toggling it cannot perturb structure.
-    if partial and c["decorations"]:
+    if mode!="weeping" and partial and c["decorations"]:
         for (x, y, z), (_, role, _, b) in list(cells.items()):
             p = (x, y + 1, z)
             if (
@@ -501,21 +528,48 @@ def build(c, previous=None):
                     else state("oak_leaves", persistent="true")
                 )
             put(p, s, "detail", 4, b)
-    # In normal mode do not encode artificial wall/fence connection masks next
-    # to horizontal neighbours. A wood post survives without a frozen junction.
-    if not c["frozen_states"]:
-        for (x, y, z), (s, r, o, b) in list(cells.items()):
-            if s in (
-                state("mud_brick_wall"),
-                state("spruce_fence"),
-                state("dark_oak_fence"),
-            ) and any(
-                (x + dx, y, z + dz) in cells
-                for dx, dz in [(1, 0), (-1, 0), (0, 1), (0, -1)]
-            ):
-                cells[x, y, z] = (state("spruce_wood"), r, o, b)
+    if mode!="palm":
+        wood={p for p,v in cells.items() if v[1]=="skeleton"}
+        for pos in shoulders(c,W,D,frame=wood,bounds=(left,right,back,front),
+                             blocked=set(cells)|reserve,joints=joints):
+            if clip(*pos)!=pos:continue
+            block=state("dark_oak_wood" if mode=="bonsai" else "spruce_wood")
+            if partial and pos[1]>0:
+                block=state("dark_oak_stairs" if mode=="bonsai" else "spruce_stairs",
+                            facing=direction(-pos[0],-pos[2]))
+            put(pos,block,"skeleton",0,0)
     result = {world(p): v for p, v in cells.items()}
+    links=sorted(edge(world(a),world(b)) for a,b in joints)
+    frame=fit({p:v[0] for p,v in result.items() if v[1]=="skeleton"},partial,links)
+    for p,s in frame.items():
+        result[p]=(s,*result[p][1:])
     locked = c.get("locks", [])
+    version=2
+    trim_accents=set()
+    if diagonal and mode!="palm":
+        from diagonal import simplify
+        protected={p for b in branches for p in b["controls"]}
+        # Iterate in local insertion order, not world lexicographic order.
+        rank={world(p):i for i,p in enumerate(cells)}
+        result,links,_=simplify(result,links,partial=partial,decorations=c["decorations"],
+                                protected=protected,order_key=rank.__getitem__)
+        trim_accents={p for p in frame if p in result and result[p][1]=="detail"}
+        version=3
+    if mode=="weeping" and partial:
+        from sections import taper_members
+        taper_members(result,links,frozen=c["frozen_states"])
+    frame={p:v[0] for p,v in result.items() if v[1]=="skeleton"}
+    if not c["frozen_states"]:
+        stable_posts(frame,{p:v[0] for p,v in result.items()},links)
+    for p,s in frame.items():
+        result[p]=(s,*result[p][1:])
+    if trim_accents:
+        from sections import accent_pair
+        final_links=set(links)
+        for p in trim_accents:
+            if not accent_pair(p,result[p][0],frame,final_links):
+                del result[p]
+    palette_colors, palette_info = assign(result,c,mode,trim_accents)
     if locked:
         if not previous or previous.get("architecture") != mode:
             raise ValueError("locks require matching V2.1 model")
@@ -527,6 +581,9 @@ def build(c, previous=None):
             if r[3] in locked
         }
         result = {p: v for p, v in result.items() if v[1] not in locked}
+        if "skeleton" in locked:
+            for p in result.keys() & kept.keys() & trim_accents:
+                del result[p]
         if result.keys() & kept.keys():
             raise ValueError("locked module collision")
         if json.loads(json.dumps(previous["branches"])) != json.loads(
@@ -534,19 +591,50 @@ def build(c, previous=None):
         ):
             raise ValueError("locked branch graph changed")
         result.update(kept)
+        for old_state, *_ in kept.values():
+            old_name=old_state.removeprefix("minecraft:").split("[")[0]
+            if old_name in previous.get("colors",{}): palette_colors[old_name]=previous["colors"][old_name]
+        if "skeleton" in locked:
+            # Preserve the old graph with its wood. Never infer new edges on a lock.
+            links=previous.get("joints")
+            version=previous.get("sections",1)
+            if version==3 and mode!="palm":
+                from policy import reachable_with_joints
+                orphaned=result.keys()-reachable_with_joints(result,links)
+                if any(result[p][1] in locked for p in orphaned):
+                    raise ValueError("locked module loses its attachment")
+                # Density changes can expose isolated canopy that previously
+                # touched a removed corner. Only discard unlocked foliage.
+                for p in orphaned:
+                    del result[p]
+    if "green_mix_counts" in palette_info:
+        from collections import Counter
+        palette_info["green_mix_counts"]=dict(sorted(Counter(
+            v[0].removeprefix("minecraft:").split("[")[0] for v in result.values() if v[1]=="canopy").items()))
     m = dict(
-        format="tree-2.1",
+        format="tree-2.1",sections=version if links is not None else 1,
         config=c,
         scale=c["scale"],
         seed=seed,
         architecture=mode,
-        colors=COLORS,
+        colors=dict(COLORS,**palette_colors),
+        palette_selection=palette_info,
         branches=branches,
         reserved=sorted(map(world, reserve)),
         wood=sorted(p for p, v in result.items() if v[1] == "skeleton"),
         blocks=[[*p, v[0]] for p, v in sorted(result.items())],
         roles=[[*p, *v[1:]] for p, v in sorted(result.items())],
     )
+    if links is not None:m["joints"]=links
+    if version==3:
+        # Carry accepted accents through a detail lock as well.
+        candidates=set(trim_accents)
+        if previous and "detail" in locked:
+            candidates={tuple(p) for p in previous.get("joint_accents",[])}
+        m["joint_accents"]=sorted(p for p in candidates if p in result and result[p][1]=="detail")
+    if mode=="weeping":
+        m["colors"]=dict(m["colors"],bamboo=[116,149,56],big_dripleaf_stem=[78,112,39],
+                         moss_carpet=[99,134,52])
     m["risks"] = audit(m)
     m["actual_size"] = [max(v) - min(v) + 1 for v in zip(*result)]
     m["target_size"] = [D, H, W] if turn % 2 else [W, H, D]

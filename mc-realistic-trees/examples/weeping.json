@@ -1,0 +1,42 @@
+{
+  "schema": "mc-realistic-trees/v2",
+  "status": "confirmed",
+  "goal": "独立合成垂枝与截面验证",
+  "species": "滨水垂枝树（合成）",
+  "scene": "landscape",
+  "season": "summer",
+  "scale": 1.25,
+  "size_m": {
+    "width": 18.4,
+    "height": 17.6,
+    "depth": 16,
+    "clear_trunk": 3.2
+  },
+  "shape": "weeping",
+  "trunk": "simple",
+  "density": "moderate",
+  "fragmentation": "high",
+  "material": "all_blocks",
+  "non_full_blocks": true,
+  "decorations": true,
+  "frozen_states": true,
+  "version": "Java 1.21.11 + Axiom",
+  "precision": "fine",
+  "seed": 212071,
+  "outputs": [
+    "schem",
+    "axiom_txt",
+    "preview"
+  ],
+  "reference_files": [],
+  "constraints": "",
+  "architecture": "weeping",
+  "bias": 0.22,
+  "taper": 0.74,
+  "voids": 0.56,
+  "drop": 0.84,
+  "diameter_m": 0.91,
+  "maturity": "mature",
+  "view": "south",
+  "geometry": "auto"
+}

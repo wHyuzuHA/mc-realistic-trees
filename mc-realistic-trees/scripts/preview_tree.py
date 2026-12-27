@@ -1,12 +1,16 @@
 """Approximate isometric illustration; not Minecraft rendering. Requires Pillow."""
+from sections import boxes as section_boxes
 import argparse,json,math,pathlib
 from PIL import Image,ImageDraw
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument("model",type=pathlib.Path);p.add_argument("output",type=pathlib.Path)
+p.add_argument('--focus',type=float,nargs=4,metavar=('X','Y','Z','SPAN'),help='bare close-up around X Y Z')
+p.add_argument('--close',action='store_true',help='fit two bare frame views to structural bounds')
 p.add_argument('--crown-y',type=int,help='report visible structural area from this layer')
-a=p.parse_args();m=json.loads(a.model.read_text(encoding="utf-8"))
+a=p.parse_args();a.close=a.close or bool(a.focus);m=json.loads(a.model.read_text(encoding="utf-8"))
 V={tuple(r[:3]):r[3] for r in m["blocks"]}
 old_wood={tuple(p) for p in m.get("wood",[])}
+joint_accents={tuple(p) for p in m.get("joint_accents",[])}
 if not old_wood:raise ValueError("Supply explicit wood coordinates for the bare-skeleton panel.")
 lo=tuple(min(p[i] for p in V) for i in range(3));hi=tuple(max(p[i] for p in V) for i in range(3))
 w,h,l=(hi[i]-lo[i]+1 for i in range(3))
@@ -22,7 +26,8 @@ missing=sorted({s.split(":")[1].split("[")[0] for s in V.values()}-colors.keys()
 if missing:print("Approximate neutral preview colors (supply RGB):",", ".join(missing))
 def tint(c,a):return tuple(int(max(0,min(255,v*a))) for v in c)
 def render(angle,bare=False):
- visible={p:s for p,s in V.items() if not bare or p in old_wood or 'button[' in s}
+ bare=bare or a.close
+ visible={p:s for p,s in V.items() if not bare or p in old_wood or p in joint_accents or 'button[' in s}
  im=Image.new('RGB',(600,560),(230,232,224));d=ImageDraw.Draw(im)
  ca,sa=math.cos(angle),math.sin(angle)
  sz=min(19,300/max(h,1),420/max(w+l,1))
@@ -33,14 +38,19 @@ def render(angle,bare=False):
   sx=abs(ca)*(w+2)+abs(sa)*(l+2)
   sy=.88*h+.52*(abs(sa)*(w+2)+abs(ca)*(l+2))
   sz=min(535/sx,490/sy)
+ if a.focus:
+  cx,cy,cz,span=a.focus
+  sz=465/max(1,span)
  def rot(x,z):return (ca*x-sa*z,sa*x+ca*z)
+ focus=a.focus
  def proj(x,y,z):
   a,b=rot(x-cx,z-cz)
   baseline=280+.44*h*sz if m.get('format')=='tree-2.1' else 440
+  if focus:baseline=280+.88*cy*sz
   return (300+sz*a,baseline-sz*(.88*y+.52*b))
  # ground diamond
  ground=[proj(x,-.01,z) for x,z in [(lo[0]-1,lo[2]-1),(hi[0]+1,lo[2]-1),(hi[0]+1,hi[2]+1),(lo[0]-1,hi[2]+1)]]
- d.polygon(ground,fill=(198,204,191))
+ if not focus:d.polygon(ground,fill=(198,204,191))
  faces=[]
  mask=Image.new('L',im.size)
  md=ImageDraw.Draw(mask)
@@ -48,6 +58,15 @@ def render(angle,bare=False):
   x,y,z=p;c=color(s); n=s.split(':')[1].split('[')[0]
   # full cubes for leaves/wood, exact-ish narrower fence posts and horizontal rails for branch rendering
   boxes=[(x-.5,y,z-.5,x+.5,y+1,z+.5)]
+  if n=='bamboo':
+   boxes=[(x-.07,y,z-.07,x+.07,y+1,z+.07)]
+   r=.39 if 'leaves=large' in s else .25
+   for sign in (-1,1):
+    boxes.extend([(x-r,y+.6,z-.06,x+r,y+.71,z+.06),
+                  (x-.065,y+.3,z-r,x+.065,y+.46,z+r),
+                  (x+sign*r*.7-.09,y+.48,z-.08,x+sign*r*.7+.09,y+.66,z+.08)])
+  if n=='big_dripleaf_stem':
+   boxes=[(x-.07,y,z-.07,x+.07,y+1,z+.07)]
   if n=='big_dripleaf':
    boxes=[(x-.05,y,z-.05,x+.05,y+.64,z+.05),(x-.43,y+.57,z-.38,x+.43,y+.68,z+.38)]
   if n.endswith('_fence'):
@@ -75,13 +94,6 @@ def render(angle,bare=False):
   if n.endswith('_carpet'):boxes=[(x-.5,y,z-.5,x+.5,y+.0625,z+.5)]
   if n.endswith('_candle'):
    boxes=[(x-.0625,y,z-.0625,x+.0625,y+.40,z+.0625)]
-  if n.endswith('_trapdoor'):
-   dx='facing=east' in s or 'facing=west' in s
-   side=-1 if ('facing=east' in s or 'facing=south' in s) else 1
-   if 'open=true' in s:
-    bx=x+side*.41 if dx else x;bz=z+side*.41 if not dx else z
-    boxes=[(bx-(.09 if dx else .5),y,bz-(.5 if dx else .09),bx+(.09 if dx else .5),y+1,bz+(.5 if dx else .09))]
-   else:boxes=[(x-.5,y,z-.5,x+.5,y+.1875,z+.5)]
   if n.endswith('_slab'):
    y0=y+.5 if 'type=top' in s else y;boxes=[(x-.5,y0,z-.5,x+.5,y0+.5,z+.5)]
   if n.endswith('_wall'):
@@ -118,6 +130,9 @@ def render(angle,bare=False):
       boxes.append((x-.37,y+y0,z+sign*.38-.07,x+.37,y+y0+.16,z+sign*.38+.07))
      else:
       boxes.append((x+sign*.38-.07,y+y0,z-.37,x+sign*.38+.07,y+y0+.16,z+.37))
+  if n.endswith('_trapdoor') or (m.get("sections") in (1,2,3) and (p in old_wood or p in joint_accents)):
+   boxes=[(x-.5+i/16,y+j/16,z-.5+k/16,x-.5+u/16,y+v/16,z-.5+w/16)
+          for i,j,k,u,v,w in section_boxes(s)]
   for x0,y0,z0,x1,y1,z1 in boxes:
    # face normal, quad vertices. draw only top and two camera-facing sides.
    fs=[((0,1,0),((x0,y1,z0),(x1,y1,z0),(x1,y1,z1),(x0,y1,z1)),1.10),
@@ -147,5 +162,7 @@ def render(angle,bare=False):
 ims=[render(math.radians(38)),render(math.radians(128)),render(math.radians(38),bare=True)]
 out=Image.new('RGB',(1800,600),(230,232,224));out.paste(ims[0],(0,30));out.paste(ims[1],(600,30));out.paste(ims[2],(1200,30))
 d=ImageDraw.Draw(out);d.text((25,10),ASSET_LABEL+' | VOXEL PREVIEW - NOT IN-GAME',fill=(40,55,35))
-d.text((25,570),f'W {w} x H {h} x D {l}   |   {len(V)} non-air blocks   |   view A',fill=(40,55,35));d.text((625,570),'View B / approx colors & partial-block shapes',fill=(40,55,35));d.text((1225,570),'Bare skeleton / supplied wood coordinates',fill=(40,55,35))
+if not a.close:d.text((25,570),f'W {w} x H {h} x D {l}   |   {len(V)} non-air blocks   |   view A',fill=(40,55,35));d.text((625,570),'View B / approx colors & partial-block shapes',fill=(40,55,35));d.text((1225,570),'Bare skeleton / supplied wood coordinates',fill=(40,55,35))
+if a.close:
+ out=out.crop((0,30,1200,590))
 out.save(a.output)

@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 S = ROOT / "scripts"
 sys.path.insert(0, str(S))
 from generate import build, run
-from policy import PARTIAL, RISK, audit, connected
+from policy import PARTIAL, RISK, audit, connected, connected_with_joints
+from sections import gaps, joint_graph
 from validate_config import SCHEMA, check
 
 
@@ -63,12 +64,13 @@ class Tests(unittest.TestCase):
                     self.assertEqual(cells(m), cells(build(cfg)))
                     self.assertEqual(len(list(q.glob("*.txt"))), 1)
                     if flag:
+                        # assets/studies is the frozen 2.1.1 baseline; verify candidate
+                        # determinism against a second build, not historical bytes.
+                        again=q/'repeat'
+                        run(cfg,again)
                         for f in q.iterdir():
-                            if f.suffix in (".json", ".txt"):
-                                self.assertEqual(
-                                    f.read_bytes(),
-                                    (folder / "run" / f.name).read_bytes(),
-                                )
+                            if f.suffix in (".json",".txt",".schem"):
+                                self.assertEqual(f.read_bytes(),(again/f.name).read_bytes())
                     else:
                         self.assertFalse(
                             any(s[10:].split("[")[0] in RISK for s in cells(m).values())
@@ -78,8 +80,14 @@ class Tests(unittest.TestCase):
         for _, c in configs():
             m = build(c)
             pts = cells(m)
-            self.assertTrue(connected(pts, m["architecture"] == "palm"))
-            self.assertTrue(connected(map(tuple, m["wood"])))
+            if m.get("sections")==3:
+                frame={tuple(p):pts[tuple(p)] for p in m["wood"]}
+                self.assertTrue(connected_with_joints(pts,m["joints"]))
+                joint_graph(frame,m["joints"],rooted=True,diagonal=True)
+                self.assertFalse(gaps(frame,m["joints"],diagonal=True))
+            else:
+                self.assertTrue(connected(pts, m["architecture"] == "palm"))
+                self.assertTrue(connected(map(tuple, m["wood"])))
             self.assertTrue(m["reserved"])
             self.assertFalse(set(m["reserved"]) & pts.keys())
             self.assertFalse(build(dict(c, voids=0))["reserved"])
@@ -175,7 +183,8 @@ class Tests(unittest.TestCase):
             self.assertRaises(ValueError, audit, bad)
             for seed in range(10):
                 build(dict(c, seed=seed))
-        for k in ["weeping", "fan", "natural", "spreading", "custom"]:
+        self.assertEqual(build(dict(c, architecture="weeping"))["architecture"], "weeping")
+        for k in ["fan", "natural", "spreading", "custom"]:
             self.assertRaises(ValueError, build, dict(c, architecture=k))
 
     def test_visual_roles_and_fallback(self):
@@ -198,11 +207,11 @@ class Tests(unittest.TestCase):
                 self.assertTrue(all(roles[p]=="canopy" or roles[p]=="detail"
                                     for p,k in ids.items() if k.endswith("_leaves")))
                 if name=="tiered":
-                    plates=[p for p,k in ids.items() if k in ("acacia_fence_gate","acacia_trapdoor")]
+                    plates=[p for p,k in ids.items() if k.endswith(("_fence_gate","_trapdoor")) and roles[p]!="skeleton" and p not in set(map(tuple,m.get("joint_accents",[])))]
                     self.assertGreater(len(plates),4*len(m["wood"]))
                     self.assertTrue(all("open=true" in grid[p] and roles[p]!="skeleton" for p in plates))
                     self.assertLess(sum(k=="spruce_slab" for k in ids.values()),80)
-                    self.assertIn("acacia_fence_gate",ids.values())
+                    self.assertTrue(any(k.endswith("_fence_gate") for k in ids.values()))
                 elif name=="bonsai":
                     self.assertGreater(list(roles.values()).count("canopy"),2*len(m["wood"]))
                     self.assertTrue(any(x>=12 and order==1 and role=="skeleton"
@@ -219,7 +228,8 @@ class Tests(unittest.TestCase):
                             self.assertIn("thickness="+("middle" if y%2 else "base"),s)
                             self.assertIn("vertical_direction=up",s)
                         else:
-                            self.assertEqual(ids[0,y,0],"spruce_fence" if y%2 else "dark_oak_fence")
+                            self.assertTrue(ids[0,y,0].endswith("_fence"))
+                            self.assertEqual(ids[0,y,0],m["palette_selection"]["bark_shapes"]["fence"])
                     self.assertTrue(all(ids[0,y,0]=="composter" for y in (18,19)))
                     self.assertEqual(list(ids.values()).count("spruce_fence_gate"),4)
                     self.assertLess(sum(k.endswith("_leaves") for k in ids.values()),150)
@@ -231,7 +241,7 @@ class Tests(unittest.TestCase):
                 if old in ("big_dripleaf","fern"):
                     self.assertTrue(alt.startswith("minecraft:oak_leaves[") and "persistent=true" in alt)
                 if old=="orange_candle":
-                    self.assertTrue(alt.startswith("minecraft:acacia_trapdoor[") and "open=true" in alt)
+                    self.assertTrue("_trapdoor[" in alt and "open=true" in alt)
             if name=="palm":
                 clean=build(dict(c,decorations=False))
                 self.assertIn("pointed_dripstone",clean["risks"])

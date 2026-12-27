@@ -12,11 +12,11 @@ def main():
   if (e:=check(d)):sys.exit('\n'.join(e))
   d['status']='draft'
  previews={}
- for key in ('camphor','plane','ginkgo'):
+ for key in ('camphor','plane','ginkgo','weeping'):
   f=C/'previews'/(key+'.png')
   previews[key]='data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode('ascii')
  for key in ('tiered','bonsai','palm'):
-  f=ROOT/'assets'/'studies'/key/'run'/'preview.png'
+  f=(ROOT/'assets'/'history'/'mr-006-redwood-v1'/'preview.png' if key=='tiered' else ROOT/'assets'/'studies'/key/'run'/'preview.png')
   previews[key]='data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode('ascii')
  data={'__SCHEMA__':safejson(json.loads((C/'config.schema.json').read_text())),
  '__INITIAL__':safejson(d),'__PREVIEWS__':safejson(previews),

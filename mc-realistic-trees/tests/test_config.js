@@ -8,6 +8,8 @@ assert.equal(draft.frozen_states,false);assert.deepEqual(C.dimensions(draft),[12
 assert(C.check({...draft,scale:2},schema).length);assert(C.check({...draft,outputs:[]},schema).length);
 assert(C.check({...draft,size_m:{...draft.size_m,clear_trunk:12}},schema).length);
 let unk=C.draft('生成一棵未知树种');assert.equal(unk.species,'');assert(C.check(unk,schema).length);
+let a0=C.draft('生成一棵水杉');assert.equal(a0.season,'auto');assert.equal(a0.size_m.height,null);
+assert.equal(a0.foliage_tone,undefined);assert.equal(a0.bark_tone,undefined);
 let a=C.draft('生成一棵黄山栾树');assert.equal(a.size_m.height,null);assert.equal(a.shape,'auto');
 const html=fs.readFileSync(path.join(D,'index.html'),'utf8'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(ids.length,new Set(ids).size);
@@ -49,20 +51,30 @@ async function go(){
  el('frozen_states').checked=false;el('frozen_states').fire('input');assert(el('freeze_warn').textContent.includes('已禁止'));
  el('confirm').click();assert.equal(JSON.parse(el('jsonout').textContent).frozen_states,false);
  el('import').files=[{size:10,text:async()=>'{x'}];await el('import').fire('change');assert(el('status').className.includes('error'));
- for(const [species,k,param,num] of [['水杉','tiered','tiers',6],['迎客松','bonsai','pads',4],['枣椰','palm','fronds',11]]){
+ for(const [species,k,param,num] of [['水杉','tiered','tiers',6],['迎客松','bonsai','pads',4],['枣椰','palm','fronds',11],['垂柳','weeping','drop',0.8]]){
   el('goal').value='生成'+species;el('parse').click();
   assert.equal(el('architecture').value,k);
   for(const g of ['tiered','bonsai','palm'])assert.equal(el('group_'+g).style.display,g===k?'block':'none');
+  assert.equal(el('group_drop').style.display,['palm','weeping'].includes(k)?'block':'none');
   el(param).value=String(num);el(param).fire('input');el('confirm').click();
   assert.equal(JSON.parse(el('jsonout').textContent)[param],num);
   el(param).value='-1';el(param).fire('input');el('confirm').click();assert(el('status').className.includes('error'));
  }
+ el('goal').value='水杉';el('parse').click();assert.equal(el('season').value,'auto');
+ el('bark_tone').value='gray_brown';el('bark_tone').fire('input');
+ el('foliage_tone').value='gold';el('foliage_tone').fire('input');
+ el('geometry').value='mixed';el('geometry').fire('input');el('confirm').click();assert(el('status').className.includes('error'));
+ el('foliage_tone').value='green';el('foliage_tone').fire('input');
+ el('confirm').click();const beforeRef=el('jsonout').textContent;
+ el('show_reference').checked=true;el('show_reference').fire('input');
+ assert.equal(el('jsonout').textContent,beforeRef);
+ assert.equal(JSON.parse(beforeRef).geometry,'mixed');assert.equal(JSON.parse(beforeRef).bark_tone,'gray_brown');assert.equal(JSON.parse(beforeRef).foliage_tone,'green');
  el('goal').value='枣椰树';el('parse').click();
  el('decorations').checked=false;el('decorations').fire('input');
  el('frozen_states').checked=true;el('frozen_states').fire('input');
  assert(el('freeze_warn').textContent.includes('滴水石锥'));assert(!el('freeze_warn').textContent.includes('垂滴叶'));
  el('frozen_states').checked=false;el('frozen_states').fire('input');
- assert(el('freeze_warn').textContent.includes('两色栅栏'));
+ assert(el('freeze_warn').textContent.includes('相近色栅栏'));
  console.log('PASS: core parser + schema + actual event handlers: input, dimension updates, confirmation, copy, download, invalidation, import and error checks.');
 }
 go().catch(e=>{console.error(e);process.exitCode=1});

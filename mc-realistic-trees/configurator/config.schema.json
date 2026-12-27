@@ -281,8 +281,10 @@
       "enum": [
         "auto",
         "plates",
-        "foliage"
-      ]
+        "foliage",
+        "mixed"
+      ],
+      "description": "mixed 为可选绿色混合冠材；需绿色目标，全方块及非整格许可时可加入活板门、半砖，否则退回近色叶材。"
     },
     "tiers": {
       "type": [
@@ -382,6 +384,36 @@
           "detail"
         ]
       }
+    },
+    "diameter_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.03,
+      "maximum": 6
+    },
+    "bark_tone": {
+      "enum": [
+        "auto",
+        "deep_brown",
+        "warm_brown",
+        "gray_brown",
+        "pale_brown"
+      ],
+      "description": "树皮可见目标色调；自动基于本轮研究/成熟度选择，非固定木种。"
+    },
+    "foliage_tone": {
+      "enum": [
+        "auto",
+        "green",
+        "fresh_green",
+        "deep_green",
+        "amber",
+        "gold",
+        "rust"
+      ],
+      "description": "冠层目标色调；自动以本轮季相/资料为依据，不继承旧样例。"
     }
   }
 }

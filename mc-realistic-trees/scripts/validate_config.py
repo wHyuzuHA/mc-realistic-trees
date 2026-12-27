@@ -24,6 +24,8 @@ def check(data):
     if k in v:walk(v[k],r,p+'.'+k)
  walk(data,SCHEMA,'config')
  if isinstance(data,dict):
+  if data.get('geometry')=='mixed' and (data.get('foliage_tone') in ('amber','gold','rust') or (data.get('foliage_tone','auto')=='auto' and data.get('season')=='autumn')):
+   errors.append('mixed green geometry requires a green foliage target')
   species=data.get('species')
   if isinstance(species,str) and not species.strip(): errors.append('species cannot be blank')
   size=data.get('size_m')
