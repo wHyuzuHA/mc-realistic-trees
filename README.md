@@ -2,7 +2,7 @@
 
 面向 AI Agent 的 Minecraft 写实树木制作 Skill。根据现实树种、参考照片和使用场景独立设计树冠、主干、枝条及季相，结合非整格方块和近色材质组合，生成可导入 Axiom 的现实城市树木资产。
 
-**先配置，再生成。** 输入树种和需求，调整可视化参数并确认后，Agent 按当前目标建模，交付 .schem、Axiom TXT 和离线预览。
+**先确认树形，再配置和生成。** 输入树种后查看现实参考照片，在支持的 ChatGPT 对话内直接调整并确认配置。确认参数自动回传给 Agent，无需下载或复制 JSON。
 
 [下载 Skill](mc-realistic-trees-v2.zip) · [离线配置器](mc-realistic-trees/configurator/index.html) · [中文使用说明](docs/使用说明.md) · [更新日志](CHANGELOG.md)
 
@@ -40,11 +40,12 @@
 
 ## V2 配置工作流
 
-输入目标 → AI 提取并预填参数 → 用户调整与确认 → 接收配置 JSON → 执行建模 → 交付与验收。
+输入目标 → 查看现实参考图 → 对话内预填交互配置 → 用户确认，自动回传 JSON → 校验及建模 → 分别交付与验收。
 
 - 配置包括树种、场景、季节、参考照片、比例与尺寸、冠形、枝干、冠层密度、叶团碎化、方块材质、特殊冻结、精度、种子与导出格式。
-- 可交互的 Agent 通过宿主支持的真实表单呈现，支持文件的 Agent 可以生成预填 HTML；普通聊天模型可使用独立配置器。不是所有 AI 平台均支持原生弹窗。
-- HTML 只负责本地配置、校验、换算及 JSON/提示词导出，不会联网或调用 AI。确认后将 JSON/提示词及原始参考图片发送给原 Agent。
+- 默认在支持的宿主中显示完整原生交互面板并自动回传确认配置。新树种展示 2～3 张真实参考照片；不把历史案例当默认模板。
+- 仅宿主不支持原生提交且用户同意时，才使用完整预填离线 HTML，按提示将确认 JSON/提示词发送回原 Agent。通用按钮或文字表不能替代配置器。
+- 成品 Schem、Axiom TXT、预览图分别独立交付；仅明确要求时打包。
 - 本轮用户最新明确要求及确认的结构化字段优先于模板默认值、Agent 自动补充的旧限制。冻结开关开启即允许依赖冻结的材质，关闭才排除。用户主动输入的冲突要求仅澄清对应项。
 - 确认前不执行完整建模，降低反复生成与上下文负担；已认可的旧树局部优化不强制重复配置。模型能否减少额度消耗仍取决于平台。
 
@@ -60,24 +61,24 @@
 
 ### 方式二：支持 Agent Skills 的工具
 
-下载 [V2.1.2 分享包](mc-realistic-trees-v2.zip)，解压，将其中完整的 `mc-realistic-trees/` 目录导入目标工具支持的 Skill 目录；或将目录交给能读取文件的 Agent，要求先读 [SKILL.md](mc-realistic-trees/SKILL.md)，再按需运行脚本。
+首次优先将 [V2.1.2 分享包](mc-realistic-trees-v2.zip) 安装为宿主支持的私有 Skill，或放入可跨会话访问的持久项目目录。[项目启动说明](docs/工作流入口.md)介绍原生 Skill 完整包加载与备用路径。原生配置阶段无需先读取 ZIP 或 Python 脚本。
 
 ### 方式三：独立 HTML 配置器（无需 Agent Skills 支持）
 
-下载 [配置器 HTML](mc-realistic-trees/configurator/index.html)（在 GitHub 文件页点击 Download raw file，保存为 .html 后用浏览器打开），或解压 V2 分享包后打开 `mc-realistic-trees/configurator/index.html`。
+仅在你主动选择独立配置时，直接使用同包的 [配置器 HTML](mc-realistic-trees/configurator/index.html)。当宿主无法直接提交原生配置且你选择备用入口时，Agent 可生成已填好目标的文件。
 
 1. 输入目标或选择树种，并点击“解析目标 / 推荐值”。常见树种可提示构造路线；复杂目标可由 Agent 依据本轮目标与研究预填。未明确的尺寸留空表示自动，不从历史案例补齐。
 2. 调整尺寸、形态、密度、材质和输出类型。点击确认，打开配置摘要。
 3. 下载 JSON 或复制完整交接提示词，返回当前 AI 对话发送。若有参考图片，同时附原图。
 4. Agent 收到明确确认后执行造树工作流。生成前配置不等于已完成建模。
 
-Agent 创建预填面板（在技能目录）：
+离线备用入口：Agent 创建预填 HTML（在技能目录）：
 
 ```bash
-python scripts/validate_config.py configurator/example-draft.json
-python scripts/make_configurator.py --draft configurator/example-draft.json --output config-window.html
+python scripts/validate_config.py draft.json
+python scripts/make_configurator.py --draft draft.json --output "树种_V2.1.2_config.html"
 # 用户调整并返回 confirmed JSON 后
-python scripts/validate_config.py config.json --require-confirmed
+python scripts/validate_config.py --require-confirmed confirmed.json
 ```
 
 ### 方式四：用 Python 导出自定义模型

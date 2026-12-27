@@ -61,7 +61,7 @@ function check(c,schema){
  return errors;
 }
 const dimensions=c=>['width','height','depth'].map(k=>Number.isFinite(c.size_m[k])?Math.max(1,Math.round(c.size_m[k]*c.scale)):null);
-const prompt=c=>'使用 MC 现实树库 Skill V2.1.2。层冠、盆景、棕榈和垂枝用 generate.py，其他类型按树种建模。活板门修饰要贴合斜接两端，保留合理共边。垂枝按拱枝和错落叶束建模，禁冻结用持久叶。请按下面已经确认的配置制作一棵树。最新明确要求及确认字段优先于历史默认值、初始目标中已调整的值、Agent 自动补充的 constraints。constraints 只补充字段未覆盖的要求；不得按更严格的旧限制覆盖配置。若确为用户亲自提出的冲突补充要求，仅澄清该项。frozen_states=true 允许依赖冻结的材料，false 才禁用；特殊状态须实测。null 或 auto 表示授权模型按真实资料合理选择，不是零。不要自动批量生成。树皮按实际可见面颜色匹配，不按木种名称绑定。先选颜色目标，再选相近色、合适截面与合法状态；示例仅供主动查阅，不改写默认配置或自动套用配方。auto 按本轮目标与真实资料选择；用户指定材质走自定义，不得替换。若参考文件名已列出，请读取本对话中的对应实际附件；缺失时不要假称已读。\n\n'+JSON.stringify(c,null,2);
+const prompt=c=>'使用 MC 现实树库 Skill V2.1.2。复用已安装或已解压的同版目录；若宿主仅提供 Skill 文本，按 Skill 说明获取同一 Skill 的完整 bundle 并核对解包；不可用才依次取项目来源、指定资料目录的正式包。不例行访问 GitHub 或打开浏览器。将下方 JSON 保存为 confirmed.json，先运行 python scripts/validate_config.py --require-confirmed confirmed.json，确认当前授权且校验通过后继续，不重复弹表。层冠、盆景、棕榈和垂枝用 generate.py，其他类型按树种建模。活板门修饰要贴合斜接两端，保留合理共边。垂枝按拱枝和错落叶束建模，禁冻结用持久叶。请按下面已经确认的配置制作一棵树。最新明确要求及确认字段优先于历史默认值、初始目标中已调整的值、Agent 自动补充的 constraints。constraints 只补充字段未覆盖的要求；不得按更严格的旧限制覆盖配置。若确为用户亲自提出的冲突补充要求，仅澄清该项。frozen_states=true 允许依赖冻结的材料，false 才禁用；特殊状态须实测。null 或 auto 表示授权模型按真实资料合理选择，不是零。不要自动批量生成。按已选输出分别交付 .schem、唯一一份 Axiom TXT 与预览 PNG，不以 ZIP 取代独立文件，仅按用户明确要求打包。树皮按实际可见面颜色匹配，不按木种名称绑定。先选颜色目标，再选相近色、合适截面与合法状态；示例仅供主动查阅，不改写默认配置或自动套用配方。auto 按本轮目标与真实资料选择；用户指定材质走自定义，不得替换。若参考文件名已列出，请读取本对话中的对应实际附件；缺失时不要假称已读。\n\n'+JSON.stringify(c,null,2);
 const api={presets,presetFor,defaults,draft,check,dimensions,prompt};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TreeConfig=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

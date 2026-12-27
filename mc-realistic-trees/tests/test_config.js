@@ -11,7 +11,8 @@ let unk=C.draft('生成一棵未知树种');assert.equal(unk.species,'');assert(
 let a0=C.draft('生成一棵水杉');assert.equal(a0.season,'auto');assert.equal(a0.size_m.height,null);
 assert.equal(a0.foliage_tone,undefined);assert.equal(a0.bark_tone,undefined);
 let a=C.draft('生成一棵黄山栾树');assert.equal(a.size_m.height,null);assert.equal(a.shape,'auto');
-const html=fs.readFileSync(path.join(D,'index.html'),'utf8'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+const prefill=process.argv[2]==='--prefill';
+const html=fs.readFileSync(prefill?process.argv[3]:path.join(D,'index.html'),'utf8'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(ids.length,new Set(ids).size);
 const elements={};let downloads=[],clipboard=[],scrolled=0;
 class E {
@@ -26,9 +27,40 @@ class E {
 }
 for(const id of ids)elements[id]=new E;
 elements['schema-data'].textContent=JSON.stringify(schema);elements['initial-data'].textContent='null';elements['preview-data'].textContent='{}';
-const ctx={console,document:{getElementById:id=>{assert(elements[id],'unknown id '+id);return elements[id]},createElement:()=>new E(),body:new E()},navigator:{clipboard:{writeText:async s=>clipboard.push(s)}},Blob,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>{}},setTimeout:()=>{},Math,Number,JSON,Array,Set,Object,Infinity};
+let downloaded;
+if(prefill){
+ assert(!/<script[^>]*\bsrc=|<link[^>]*\bhref=/i.test(html));
+ for(const [,id,value] of html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g))
+  elements[id].textContent=value;
+}
+const ctx={console,document:{getElementById:id=>{assert(elements[id],'unknown id '+id);return elements[id]},createElement:()=>new E(),body:new E()},navigator:{clipboard:{writeText:async s=>clipboard.push(s)}},Blob,URL:{createObjectURL:b=>{downloaded=b;return 'blob:test'},revokeObjectURL:()=>{}},setTimeout:()=>{},Math,Number,JSON,Array,Set,Object,Infinity};
 ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(D,'core.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(path.join(D,'ui.js'),'utf8'),ctx);
+// Exercise the two inline scripts from the actual generated file.
+const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g),m=>m[1]);
+assert.equal(scripts.length,2);
+for(const src of scripts)vm.runInContext(src,ctx);
+async function handoff(){
+ const e=elements, initial=JSON.parse(fs.readFileSync(process.argv[4],'utf8'));
+ assert.deepEqual(JSON.parse(e['initial-data'].textContent),initial);
+ assert.equal(e.species.value,initial.species);
+ assert.equal(e.show_reference.checked,false);
+ e.download.click();assert.equal(downloads.length,0);
+ if(initial.architecture==='palm'&&initial.fronds===9){
+  assert.equal(e.group_palm.style.display,'block');
+  e.fronds.value='10';e.fronds.fire('input');
+ }
+ if(initial.architecture==='weeping')assert.equal(e.group_drop.style.display,'block');
+ e.confirm.click();e.download.click();
+ assert.deepEqual(downloads,['mc-tree-config-v2-confirmed.json']);
+ const raw=await downloaded.text();
+ assert.deepEqual(JSON.parse(raw),JSON.parse(e.jsonout.textContent));
+ await e.copyprompt.click();
+ assert(clipboard.at(-1).includes('--require-confirmed confirmed.json'));
+ assert(clipboard.at(-1).endsWith(raw));
+ e.height.value='13';e.height.fire('input');e.download.click();
+ assert.equal(downloads.length,1);assert.equal(e.result.style.display,'none');
+ fs.writeFileSync(process.argv[5],raw);
+}
 async function go(){
  const el=id=>elements[id];el('confirm').click();assert(el('status').className.includes('error'));assert.notEqual(el('result').style.display,'block');
  el('example').click();assert.equal(el('species').value,'二球悬铃木');assert.equal(el('dw').textContent,25);assert.equal(el('dh').textContent,21);
@@ -47,7 +79,7 @@ async function go(){
  assert.equal(el('frozen_states').checked,false);
  el('frozen_states').checked=true;el('frozen_states').fire('input');assert(el('freeze_warn').textContent.includes('已允许'));
  el('confirm').click();assert.equal(JSON.parse(el('jsonout').textContent).frozen_states,true);
- await el('copyprompt').click();assert(clipboard.at(-1).includes('不得按更严格的旧限制覆盖配置'));assert(clipboard.at(-1).includes('frozen_states=true 允许'));
+ await el('copyprompt').click();assert(clipboard.at(-1).includes('不得按更严格的旧限制覆盖配置'));assert(clipboard.at(-1).includes('frozen_states=true 允许'));assert(clipboard.at(-1).includes('完整 bundle'));assert(clipboard.at(-1).includes('不以 ZIP 取代独立文件'));
  el('frozen_states').checked=false;el('frozen_states').fire('input');assert(el('freeze_warn').textContent.includes('已禁止'));
  el('confirm').click();assert.equal(JSON.parse(el('jsonout').textContent).frozen_states,false);
  el('import').files=[{size:10,text:async()=>'{x'}];await el('import').fire('change');assert(el('status').className.includes('error'));
@@ -77,4 +109,4 @@ async function go(){
  assert(el('freeze_warn').textContent.includes('相近色栅栏'));
  console.log('PASS: core parser + schema + actual event handlers: input, dimension updates, confirmation, copy, download, invalidation, import and error checks.');
 }
-go().catch(e=>{console.error(e);process.exitCode=1});
+(prefill?handoff():go()).catch(e=>{console.error(e);process.exitCode=1});
