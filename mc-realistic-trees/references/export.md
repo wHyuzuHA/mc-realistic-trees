@@ -54,8 +54,8 @@ python tests/check_axiom.py /path/to/axiom.jar /path/to/commons-lang3-3.12.0.jar
 ## 使用
 - .schem：Axiom Editor 的文件/蓝图功能导入，先在预览定位树干；确认空气/替换配置，在空地或世界副本测试。
 - TXT：复制完整脚本到 Axiom Script Brush 界面，点击树干正下方地面。默认不写空气、不覆盖已有块；如选择允许覆盖，只会改目标非空气格，但仍需备份。已有旧树不宜直接重复整棵覆盖，优先原位增量修复。
-- 需要冻结的细节（珊瑚、悬空草、特殊墙/栅栏连接、活板门等），按 Axiom 版本使用 Force Place / No Updates，在测试副本确认。不保证重载、服务器更新或计划刻后仍保留。
-- 通用 TXT 的“冻结黄色珊瑚”关掉后，把 horn coral/fan 同坐标替换成黄玻璃板；不更改其他位置。默认开启时与 schematic 一致。示例原有 TXT 还可能有额外装饰开关。
+- 需要冻结的细节（陆上活珊瑚、悬空草、强制墙/栅栏连接等），按 Axiom 版本使用 Force Place / No Updates，在测试副本确认。不保证重载、服务器更新或计划刻后仍保留。
+- 通用稀疏模型（非 tree-2.1）的 TXT 中，“冻结黄色珊瑚”关掉后，把 horn coral/fan 同坐标替换成黄玻璃板；不更改其他位置。默认开启时与 schematic 一致。示例原有 TXT 还可能有额外装饰开关。
 
 ## 新模型检查
 

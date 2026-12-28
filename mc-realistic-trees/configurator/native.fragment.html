@@ -1,0 +1,150 @@
+<div id="__ROOT__" lang="zh-CN">
+  <div class="summary"><strong>树木配置</strong><span data-size aria-live="polite"></span></div>
+  <div data-main class="grid"></div>
+  <details><summary>构造参数与模块锁定</summary><div data-advanced class="grid"></div></details>
+  <div data-last class="grid"></div>
+  <button type="button" data-send>确认配置并开始建模</button>
+  <div role="status" aria-live="polite">草稿 · 尚未确认</div>
+</div>
+<style>
+#__ROOT__{color:inherit;font:14px/1.5 system-ui,sans-serif;padding:8px 2px;overflow-wrap:anywhere}
+#__ROOT__ .summary,#__ROOT__ .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#__ROOT__ .summary{justify-content:space-between;font-size:16px}
+#__ROOT__ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr));gap:10px;margin:12px 0}
+#__ROOT__ .grid>*{min-width:0;display:grid;gap:4px;align-content:start}
+#__ROOT__ .grid>label.row,#__ROOT__ .row label{display:flex;align-items:center;gap:6px;min-height:32px}
+#__ROOT__ .grid>label.row{align-self:end}
+#__ROOT__ .full{grid-column:1/-1}
+#__ROOT__ :is(input:not([type=checkbox]),select,textarea){font:inherit;box-sizing:border-box;width:100%;min-width:0;border:1px solid #8888;border-radius:8px;padding:7px;color:inherit;background:transparent}
+#__ROOT__ option{background:Canvas;color:CanvasText}
+#__ROOT__ input{accent-color:#23856a}
+#__ROOT__ :is(summary,button){cursor:pointer;font-weight:600}
+#__ROOT__ details{border-block:1px solid #8885;padding:10px 0}
+#__ROOT__ button{background:#12664f;color:white;width:100%;border:none;border-radius:10px;padding:12px;font-size:15px}
+#__ROOT__ [role=status]{margin-top:6px;font-size:13px}
+</style>
+<script>
+(()=>{
+'use strict';
+const root=document.getElementById('__ROOT__');
+const [schema,draft]=__DATA__;
+const local={};
+((globalThis,module)=>{
+__CORE__
+})(local,undefined);
+const C=local.TreeConfig, q=s=>root.querySelector(s);
+const labels={
+ species:'树种',scene:'场景',season:'季相',goal:'本轮目标',scale:'比例',height:'树高 (m)',width:'冠幅 (m)',depth:'冠深 (m)',clear_trunk:'枝下高 (m)',
+ shape:'冠形',trunk:'枝干',density:'密度',fragmentation:'碎化',material:'材质',precision:'精度',architecture:'构造路径',geometry:'冠材形态',
+ bark_tone:'树皮色调',foliage_tone:'冠层色调',region:'地域',cultivation:'栽培环境',maturity:'树龄',view:'观赏面',diameter_m:'干径 (m)',
+ bias:'偏冠',taper:'收细',voids:'留白',tiers:'层数',twist:'层间旋角 (°)',lift:'末梢抬升',reach:'展枝比例',bend:'弯曲',pads:'冠台数量',thickness:'冠台厚度',
+ fronds:'叶轴数量',neck:'冠颈比例',peak:'弧峰位置',drop:'下垂比例',version:'版本',seed:'种子',constraints:'补充要求',reference_files:'本对话参考附件名（每行一个）',
+ outputs:'导出格式',locks:'锁定已有模块',non_full_blocks:'非整格',decorations:'装饰',frozen_states:'冻结状态'
+};
+const words={
+ auto:'自动',custom:'自定义',street:'行道树',landscape:'景观',spring:'春',summer:'夏',autumn:'秋',winter:'冬',round:'圆冠',vase:'杯形',columnar:'柱形',
+ layered:'层状',weeping:'垂枝',simple:'简约',detailed:'细致',sparse:'疏朗',moderate:'适中',lush:'丰茂',low:'低',natural:'自然',high:'高',
+ all_blocks:'全方块',vegetation_priority:'植被优先',fast:'快速',standard:'标准',fine:'精细',tiered:'直立层冠',bonsai:'盆景展枝',palm:'放射叶轴',spreading:'开展团冠',fan:'扇形',
+ wild:'野生',garden:'园林',trained:'整形',young:'幼树',mature:'成树',old:'老树',south:'南',west:'西',north:'北',east:'东',plates:'薄片',foliage:'叶材',mixed:'绿色混合冠材',
+ deep_brown:'深褐',warm_brown:'暖褐',gray_brown:'灰褐',pale_brown:'浅褐',green:'自然绿',fresh_green:'嫩绿',deep_green:'深绿',amber:'琥珀橙',gold:'金黄',rust:'锈红褐',
+ skeleton:'枝架',canopy:'冠层',detail:'细节',schem:'Schem',axiom_txt:'Axiom TXT',preview:'PNG'
+};
+const copy=()=>JSON.parse(JSON.stringify(draft)), readers=[];
+function add(parent,tag,text){
+ const el=document.createElement(tag);
+ if(text!==undefined)el.textContent=text;
+ parent.append(el);return el;
+}
+function field(parent,k){
+ const size=Object.hasOwn(schema.properties.size_m.properties,k);
+ const rule=(size?schema.properties.size_m:schema).properties[k];
+ const value=(size?draft.size_m:draft)[k];
+ const multi=!!rule.items?.enum;
+ const box=add(parent,multi?'div':'label');
+ box.dataset.field=k;
+ const caption=add(box,'span',labels[k]);
+ if(multi){
+  box.className='full';
+  const row=add(box,'div');row.className='row';
+  for(const item of rule.items.enum){
+   const label=add(row,'label'), input=add(label,'input');
+   input.type='checkbox';input.value=item;input.checked=value?.includes(item)??false;
+   label.append(words[item]||item);
+  }
+  readers.push(c=>{
+   const selected=Array.from(row.querySelectorAll('input:checked'),el=>el.value);
+   if(value!==undefined||selected.length)c[k]=[...new Set([...(value||[]),...selected])].filter(x=>selected.includes(x));
+  });
+  return;
+ }
+ const long=['goal','constraints','reference_files'].includes(k);
+ const el=add(box,rule.enum?'select':long?'textarea':'input');
+ el.name=k;
+ if(rule.enum){
+  for(const item of rule.enum)add(el,'option',words[item]||item).value=item;
+  el.value=value??'auto';
+ }else if(rule.type==='boolean'){
+  el.type='checkbox';el.checked=value;box.className='row';box.prepend(el);
+ }else if(rule.minimum!==undefined){
+  el.type=k==='scale'?'range':'number';el.min=rule.minimum;el.max=rule.maximum;
+  el.step=k==='scale'&&Number.isInteger(value*100)?'0.01':rule.type.includes('integer')?'1':'any';el.placeholder='自动';el.value=value??'';
+  if(k==='scale')box.className='full';
+  else el.title=rule.minimum+' – '+rule.maximum;
+ }else{
+  if(long){box.className='full';el.rows=2;}
+  el.value=k==='reference_files'?value.join(String.fromCharCode(10)):value??'';
+ }
+ el.setAttribute('aria-label',labels[k]);
+ const initial=el.value;
+ readers.push(c=>{
+  if(k==='scale')caption.textContent='比例 · '+el.value+' 格 / 米';
+  if(el.type==='checkbox'){c[k]=el.checked;return;}
+  if(el.validity.badInput)throw Error(labels[k]+'请输入有效数字');
+  if(el.value===initial)return;
+  const target=size?c.size_m:c;
+  if(k==='reference_files')target[k]=el.value.split(String.fromCharCode(10)).map(s=>s.trim()).filter(Boolean);
+  else if(rule.minimum!==undefined)target[k]=el.value===''?null:Number(el.value);
+  else target[k]=el.value;
+ });
+}
+function group(where,keys){for(const k of keys.split(' '))field(q(where),k);}
+group('[data-main]','species scene season goal scale width height depth clear_trunk architecture shape trunk density fragmentation material geometry precision bark_tone foliage_tone non_full_blocks decorations frozen_states');
+group('[data-advanced]','region cultivation maturity view diameter_m bias taper voids tiers twist lift reach bend pads thickness fronds neck peak drop locks');
+group('[data-last]','version seed reference_files constraints outputs');
+const note=q('[role=status]'),send=q('[data-send]');
+let revision=0;
+function read(){
+ const c=copy();readers.forEach(fn=>fn(c));
+ q('[data-size]').textContent='宽 × 高 × 深  '+C.dimensions(c).map(n=>n??'—').join(' × ')+' 格';
+ const errors=C.check(c,schema);
+ if(errors.length)throw Error(errors.join(' · '));
+ return c;
+}
+function update(){
+ revision++;
+ try{read();note.textContent='草稿 · 尚未确认';}
+ catch(e){note.textContent=e.message;}
+}
+root.addEventListener('input',update);
+root.addEventListener('change',update);
+update();
+send.addEventListener('click',async event=>{
+ if(!event.isTrusted||send.disabled)return;
+ let config;
+ try{config=read();}catch(e){note.textContent=e.message;return;}
+ if(typeof window.openai?.sendFollowUpMessage!=='function'){
+  note.textContent='当前卡片无法回传配置，尚未确认。请在对话中说明「卡片无法回传」。';return;
+ }
+ const title=send.textContent, at=revision;
+ config.status='confirmed';
+ send.disabled=true;
+ note.textContent='请在对话中确认发送。收到配置消息后才开始建模。';
+ try{
+  await window.openai.sendFollowUpMessage({prompt:title+' '+JSON.stringify(config),title});
+  if(at===revision)note.textContent='等待对话收到配置。如出现发送确认，请选择发送。';
+ }catch{
+  if(at===revision)note.textContent='未能回传配置，请重试。仍未收到消息时请在对话中反馈。';
+ }finally{send.disabled=false;}
+});
+})();
+</script>
